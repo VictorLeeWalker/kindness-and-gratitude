@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The personal journal of Victor Lee Walker. Cultivating gratitude. Practicing kindness. Becoming more human.">
 <title>The Art of Being Kind and Grateful | Victor Lee Walker</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -46,7 +47,6 @@ h1 {
 
 .author {
   font-size: clamp(17px, 3vw, 21px);
-  color: var(--ink);
   margin: 10px 0 15px;
 }
 
@@ -68,33 +68,29 @@ main {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 0 0 20px;
-  margin-bottom: 25px;
+  padding-bottom: 15px;
+  margin-bottom: 15px;
   border-bottom: 1px solid var(--border);
 }
 
 .archive label {
-  font-size: 17px;
-  color: var(--ink);
   margin: 0;
 }
 
 .archive select {
-  font-family: Georgia, serif;
-  font-size: 16px;
+  font: inherit;
   color: var(--ink);
   background: var(--paper);
   border: 1px solid var(--border);
   border-radius: 5px;
   padding: 10px 15px;
-  cursor: pointer;
   max-width: 100%;
 }
 
 .archive-count {
   color: var(--muted);
   font-size: 14px;
-  margin: -12px 0 20px;
+  margin-bottom: 20px;
 }
 
 .entry {
@@ -123,6 +119,35 @@ main {
   font-size: 18px;
 }
 
+.entry-body p {
+  margin: 0 0 1em;
+}
+
+.entry-body a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.entry-body img,
+.editor img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 15px auto;
+  border-radius: 4px;
+}
+
+figure {
+  margin: 24px 0;
+}
+
+figcaption {
+  font-size: 14px;
+  font-style: italic;
+  text-align: center;
+  color: var(--muted);
+}
+
 button {
   cursor: pointer;
   font: inherit;
@@ -136,6 +161,14 @@ button {
 button:disabled {
   cursor: default;
   opacity: 0.65;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+.editor:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .heart {
@@ -172,14 +205,64 @@ input, textarea {
   padding: 12px;
   margin: 5px 0 15px;
   font: inherit;
+  color: var(--ink);
   border: 1px solid var(--border);
   border-radius: 4px;
   background: white;
 }
 
-textarea {
-  min-height: 220px;
-  resize: vertical;
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 10px;
+  background: #eeeae2;
+  border: 1px solid var(--border);
+  border-radius: 5px 5px 0 0;
+}
+
+.toolbar button {
+  background: white;
+  color: var(--ink);
+  padding: 6px 11px;
+  font-size: 14px;
+}
+
+.editor {
+  min-height: 300px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 5px 5px;
+  background: white;
+  font-size: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: 15px;
+}
+
+.editor:empty::before {
+  content: "Begin writing your journal entry...";
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.help {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.photo-panel {
+  padding: 15px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+  border-radius: 5px;
+}
+
+.secondary {
+  background: white;
+  color: var(--accent);
 }
 
 footer {
@@ -201,7 +284,10 @@ footer a {
   font-size: 13px;
 }
 
-#message, #loginMessage, #resetMessage {
+#message,
+#loginMessage,
+#resetMessage,
+#photoMessage {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--accent);
@@ -221,20 +307,18 @@ footer a {
     padding: 0 14px;
   }
 
-  .entry {
+  .entry,
+  .panel {
     padding: 22px;
   }
 
-  .entry-body {
+  .entry-body,
+  .editor {
     font-size: 17px;
   }
 
-  .archive {
-    gap: 10px;
-  }
-
-  .archive select {
-    font-size: 16px;
+  .toolbar button {
+    padding: 7px 10px;
   }
 }
 </style>
@@ -292,8 +376,6 @@ footer a {
 
   <h2>Reset Your Password</h2>
 
-  <p>Choose a new password for your gratitude journal.</p>
-
   <form id="resetForm">
 
     <label for="newPassword">New Password</label>
@@ -302,7 +384,10 @@ footer a {
            autocomplete="new-password"
            minlength="8" required>
 
-    <label for="confirmPassword">Confirm New Password</label>
+    <label for="confirmPassword">
+      Confirm New Password
+    </label>
+
     <input id="confirmPassword"
            type="password"
            autocomplete="new-password"
@@ -330,22 +415,168 @@ footer a {
     <label for="entryTitle">Title</label>
     <input id="entryTitle" type="text" required>
 
-    <label for="entryBody">Journal Entry</label>
-    <textarea id="entryBody" required></textarea>
+    <label id="bodyLabel">Journal Entry</label>
 
-    <button id="publishButton" type="submit">
-      Publish Entry
-    </button>
+    <div class="toolbar" role="toolbar"
+         aria-label="Text formatting">
 
-    <button id="cancelEdit" type="button" hidden>
-      Cancel Edit
-    </button>
+      <button type="button" data-command="bold"
+              aria-label="Bold">
+        <strong>B</strong>
+      </button>
 
-    <button id="logoutButton" type="button">
-      Sign Out
-    </button>
+      <button type="button" data-command="italic"
+              aria-label="Italic">
+        <em>I</em>
+      </button>
+
+      <button type="button" data-command="underline"
+              aria-label="Underline">
+        <u>U</u>
+      </button>
+
+      <button type="button"
+              data-command="insertUnorderedList">
+        Bullets
+      </button>
+
+      <button type="button"
+              data-command="insertOrderedList">
+        Numbering
+      </button>
+
+      <button type="button" id="addLink">
+        Link
+      </button>
+
+      <button type="button" id="showPhoto">
+        Add Photo
+      </button>
+
+      <button type="button" data-command="undo">
+        Undo
+      </button>
+
+      <button type="button" data-command="redo">
+        Redo
+      </button>
+
+      <button type="button"
+              data-command="removeFormat">
+        Clear Format
+      </button>
+
+    </div>
+
+    <div id="entryBody"
+         class="editor"
+         contenteditable="true"
+         role="textbox"
+         aria-labelledby="bodyLabel"
+         aria-multiline="true"
+         spellcheck="true">
+    </div>
+
+    <section id="photoPanel"
+             class="photo-panel" hidden>
+
+      <h3>Add a Photograph</h3>
+
+      <label for="photoFile">
+        Choose a photograph
+      </label>
+
+      <input id="photoFile"
+             type="file"
+             accept="image/jpeg,image/png,image/webp,image/gif">
+
+      <label for="photoAlt">
+        Describe the photograph
+      </label>
+
+      <input id="photoAlt"
+             type="text"
+             placeholder="Description for readers using screen readers">
+
+      <label for="photoCaption">
+        Caption (optional)
+      </label>
+
+      <input id="photoCaption"
+             type="text"
+             placeholder="Write a caption">
+
+      <p class="help">
+        Maximum file size: 10 MB.
+        JPG, PNG, WEBP and GIF images are supported.
+        Uploaded photographs are publicly accessible.
+        Only upload photographs you intend to share.
+      </p>
+
+      <button type="button" id="uploadPhoto">
+        Upload and Insert Photo
+      </button>
+
+      <button type="button" id="cancelPhoto"
+              class="secondary">
+        Cancel
+      </button>
+
+      <p id="photoMessage" role="status"></p>
+
+    </section>
+
+    <div class="admin-actions">
+
+      <button id="publishButton" type="submit">
+        Publish Entry
+      </button>
+
+      <button id="previewButton" type="button"
+              class="secondary">
+        Preview Entry
+      </button>
+
+      <button id="cancelEdit" type="button"
+              class="secondary" hidden>
+        Cancel Edit
+      </button>
+
+      <button id="logoutButton" type="button"
+              class="secondary">
+        Sign Out
+      </button>
+
+    </div>
 
   </form>
+
+</section>
+
+<section id="previewPanel" class="panel" hidden>
+
+  <h2>Entry Preview</h2>
+
+  <p class="help">
+    This preview is visible only to you.
+    Your changes have not been published.
+  </p>
+
+  <article class="entry">
+
+    <div id="previewDate" class="date"></div>
+
+    <h2 id="previewTitle"></h2>
+
+    <div id="previewBody"
+         class="entry-body"></div>
+
+  </article>
+
+  <button id="closePreview"
+          type="button">
+    Return to Editor
+  </button>
 
 </section>
 
@@ -358,6 +589,22 @@ footer a {
   <select id="archiveSelect"
           aria-label="Select journal month">
   </select>
+
+</section>
+
+<section id="searchPanel" hidden>
+
+  <label for="journalSearch">
+    Search Journal Entries
+  </label>
+
+  <input id="journalSearch"
+         type="search"
+         placeholder="Search by title or keyword">
+
+  <p class="help">
+    Search looks through all journal entries.
+  </p>
 
 </section>
 
@@ -405,6 +652,15 @@ const OWNER_ID =
 const SITE_URL =
   "https://victorleewalker.github.io/kindness-and-gratitude/";
 
+const PHOTO_BUCKET = "journal-photos";
+
+const PHOTO_PREFIX =
+  SUPABASE_URL +
+  "/storage/v1/object/public/" +
+  PHOTO_BUCKET + "/";
+
+const RICH_PREFIX = "JOURNAL_HTML_V1:";
+
 const recoveryHash =
   new URLSearchParams(window.location.hash.slice(1));
 
@@ -413,8 +669,7 @@ const recoveryQuery =
 
 let recoveryMode =
   recoveryHash.get("type") === "recovery" ||
-  recoveryQuery.get("type") === "recovery" ||
-  recoveryQuery.get("recovery") === "1";
+  recoveryQuery.get("type") === "recovery";
 
 const db = window.supabase.createClient(
   SUPABASE_URL,
@@ -427,6 +682,9 @@ let isOwner = false;
 let editingId = null;
 let entries = [];
 let selectedMonth = today().slice(0, 7);
+let savedRange = null;
+let uploading = false;
+let entriesLoaded = false;
 
 let visitorId = localStorage.getItem(
   "gratitudeVisitorId"
@@ -471,6 +729,9 @@ function today() {
 }
 
 function formatDate(value) {
+
+  if (!value) return "";
+
   return new Date(value + "T12:00:00")
     .toLocaleDateString("en-US", {
       month: "long",
@@ -480,12 +741,515 @@ function formatDate(value) {
 }
 
 function formatMonth(value) {
+
   return new Date(value + "-01T12:00:00")
     .toLocaleDateString("en-US", {
       month: "long",
       year: "numeric"
     });
 }
+
+function safeLink(value) {
+
+  try {
+
+    const url = new URL(value);
+
+    return ["https:", "http:"].includes(url.protocol)
+      ? url.href
+      : null;
+
+  } catch {
+    return null;
+  }
+}
+
+function sanitizeHTML(html) {
+
+  const template = document.createElement("template");
+  template.innerHTML = html;
+
+  const output = document.createElement("div");
+
+  const allowed = new Set([
+    "P", "DIV", "BR", "B", "STRONG",
+    "I", "EM", "U", "UL", "OL", "LI",
+    "BLOCKQUOTE", "A", "IMG", "FIGURE",
+    "FIGCAPTION", "H2", "H3", "H4", "SPAN"
+  ]);
+
+  const blocked = new Set([
+    "SCRIPT", "STYLE", "IFRAME", "OBJECT",
+    "EMBED", "SVG", "MATH", "TEMPLATE",
+    "FORM", "INPUT", "BUTTON", "LINK", "META"
+  ]);
+
+  function clean(node, parent) {
+
+    if (node.nodeType === Node.TEXT_NODE) {
+
+      parent.appendChild(
+        document.createTextNode(node.textContent)
+      );
+
+      return;
+    }
+
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      return;
+    }
+
+    const tag = node.tagName.toUpperCase();
+
+    if (blocked.has(tag)) return;
+
+    if (!allowed.has(tag)) {
+
+      Array.from(node.childNodes).forEach(
+        child => clean(child, parent)
+      );
+
+      return;
+    }
+
+    const element =
+      document.createElement(tag.toLowerCase());
+
+    if (tag === "A") {
+
+      const href = safeLink(
+        node.getAttribute("href") || ""
+      );
+
+      if (href) {
+        element.href = href;
+        element.target = "_blank";
+        element.rel = "noopener noreferrer";
+      }
+    }
+
+    if (tag === "IMG") {
+
+      const src = node.getAttribute("src") || "";
+
+      if (!src.startsWith(PHOTO_PREFIX)) {
+        return;
+      }
+
+      element.src = src;
+
+      element.alt =
+        node.getAttribute("alt") || "";
+
+      element.loading = "lazy";
+    }
+
+    let destination = element;
+
+    const weight = node.style?.fontWeight;
+    const italic = node.style?.fontStyle;
+    const decoration = node.style?.textDecoration;
+
+    if (weight === "bold" || Number(weight) >= 600) {
+
+      const bold = document.createElement("strong");
+
+      destination.appendChild(bold);
+      destination = bold;
+    }
+
+    if (italic === "italic") {
+
+      const em = document.createElement("em");
+
+      destination.appendChild(em);
+      destination = em;
+    }
+
+    if (decoration?.includes("underline")) {
+
+      const underline = document.createElement("u");
+
+      destination.appendChild(underline);
+      destination = underline;
+    }
+
+    Array.from(node.childNodes).forEach(
+      child => clean(child, destination)
+    );
+
+    parent.appendChild(element);
+  }
+
+  Array.from(template.content.childNodes).forEach(
+    node => clean(node, output)
+  );
+
+  return output.innerHTML;
+}
+
+function plainTextHTML(text) {
+
+  const container = document.createElement("div");
+
+  const parts = String(text || "").split(
+    /(\*[^*\n]+\*)/g
+  );
+
+  parts.forEach(part => {
+
+    if (/^\*[^*\n]+\*$/.test(part)) {
+
+      const em = document.createElement("em");
+
+      em.textContent = part.slice(1, -1);
+
+      container.appendChild(em);
+
+    } else {
+
+      container.appendChild(
+        document.createTextNode(part)
+      );
+    }
+  });
+
+  return container.innerHTML;
+}
+
+function bodyHTML(value) {
+
+  const text = String(value || "");
+
+  if (text.startsWith(RICH_PREFIX)) {
+
+    return sanitizeHTML(
+      text.slice(RICH_PREFIX.length)
+    );
+  }
+
+  return plainTextHTML(text);
+}
+
+function bodyText(value) {
+
+  const element = document.createElement("div");
+
+  element.innerHTML = bodyHTML(value);
+
+  return element.textContent || "";
+}
+
+function rememberSelection() {
+
+  const selection = window.getSelection();
+
+  if (!selection || !selection.rangeCount) return;
+
+  const range = selection.getRangeAt(0);
+
+  if (
+    $("entryBody").contains(
+      range.commonAncestorContainer
+    )
+  ) {
+
+    savedRange = range.cloneRange();
+  }
+}
+
+document.addEventListener(
+  "selectionchange",
+  rememberSelection
+);
+
+function restoreSelection() {
+
+  $("entryBody").focus();
+
+  const selection = window.getSelection();
+
+  if (
+    savedRange &&
+    $("entryBody").contains(
+      savedRange.commonAncestorContainer
+    )
+  ) {
+
+    selection.removeAllRanges();
+    selection.addRange(savedRange);
+
+  } else {
+
+    const range = document.createRange();
+
+    range.selectNodeContents($("entryBody"));
+    range.collapse(false);
+
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+}
+
+document.querySelectorAll(
+  ".toolbar button"
+).forEach(button => {
+
+  button.addEventListener("mousedown", event => {
+    event.preventDefault();
+  });
+});
+
+document.querySelectorAll(
+  "[data-command]"
+).forEach(button => {
+
+  button.onclick = () => {
+
+    restoreSelection();
+
+    document.execCommand(
+      button.dataset.command,
+      false,
+      null
+    );
+
+    rememberSelection();
+  };
+});
+
+$("entryBody").addEventListener(
+  "paste",
+  event => {
+
+    event.preventDefault();
+
+    const text =
+      event.clipboardData.getData("text/plain");
+
+    document.execCommand(
+      "insertText",
+      false,
+      text
+    );
+  }
+);
+
+$("entryBody").addEventListener(
+  "drop",
+  event => event.preventDefault()
+);
+
+$("addLink").onclick = () => {
+
+  restoreSelection();
+
+  const address = prompt(
+    "Enter the website address, including https://"
+  );
+
+  if (!address) return;
+
+  const url = safeLink(address);
+
+  if (!url) {
+
+    alert("Please enter a valid website address.");
+    return;
+  }
+
+  restoreSelection();
+
+  const selection = window.getSelection();
+
+  if (selection.isCollapsed) {
+
+    const anchor = document.createElement("a");
+
+    anchor.href = url;
+    anchor.textContent = url;
+
+    document.execCommand(
+      "insertHTML",
+      false,
+      anchor.outerHTML
+    );
+
+  } else {
+
+    document.execCommand(
+      "createLink",
+      false,
+      url
+    );
+  }
+
+  rememberSelection();
+};
+
+$("showPhoto").onclick = () => {
+
+  rememberSelection();
+
+  $("photoPanel").hidden = false;
+
+  $("photoPanel").scrollIntoView({
+    behavior: "smooth",
+    block: "nearest"
+  });
+};
+
+$("cancelPhoto").onclick = () => {
+
+  if (uploading) return;
+
+  $("photoPanel").hidden = true;
+  $("photoMessage").textContent = "";
+
+  restoreSelection();
+};
+
+$("uploadPhoto").onclick = async () => {
+
+  if (!isOwner || recoveryMode || uploading) {
+    return;
+  }
+
+  const file = $("photoFile").files[0];
+
+  const alt = $("photoAlt").value.trim();
+
+  const caption = $("photoCaption").value.trim();
+
+  const extensions = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/gif": "gif"
+  };
+
+  if (!file) {
+
+    $("photoMessage").textContent =
+      "Please choose a photograph.";
+
+    return;
+  }
+
+  if (!extensions[file.type]) {
+
+    $("photoMessage").textContent =
+      "Please choose a JPG, PNG, WEBP or GIF photograph.";
+
+    return;
+  }
+
+  if (file.size > 10000000) {
+
+    $("photoMessage").textContent =
+      "The photograph exceeds the 10 MB limit.";
+
+    return;
+  }
+
+  if (!alt) {
+
+    $("photoMessage").textContent =
+      "Please enter a short description of the photograph.";
+
+    return;
+  }
+
+  uploading = true;
+
+  $("uploadPhoto").disabled = true;
+  $("publishButton").disabled = true;
+  $("logoutButton").disabled = true;
+  $("cancelEdit").disabled = true;
+
+  $("photoMessage").textContent =
+    "Uploading photograph...";
+
+  try {
+
+    const filename =
+      crypto.randomUUID() +
+      "." + extensions[file.type];
+
+    const { error } = await db.storage
+      .from(PHOTO_BUCKET)
+      .upload(filename, file, {
+        contentType: file.type,
+        upsert: false
+      });
+
+    if (error) throw error;
+
+    const { data } = db.storage
+      .from(PHOTO_BUCKET)
+      .getPublicUrl(filename);
+
+    const figure = document.createElement("figure");
+
+    const img = document.createElement("img");
+
+    img.src = data.publicUrl;
+    img.alt = alt;
+
+    figure.appendChild(img);
+
+    if (caption) {
+
+      const figcaption =
+        document.createElement("figcaption");
+
+      figcaption.textContent = caption;
+
+      figure.appendChild(figcaption);
+    }
+
+    restoreSelection();
+
+    const inserted = document.execCommand(
+      "insertHTML",
+      false,
+      figure.outerHTML + "<p><br></p>"
+    );
+
+    if (!inserted) {
+
+      $("entryBody").appendChild(figure);
+
+      $("entryBody").appendChild(
+        document.createElement("br")
+      );
+    }
+
+    $("photoFile").value = "";
+    $("photoAlt").value = "";
+    $("photoCaption").value = "";
+
+    $("photoPanel").hidden = true;
+
+    $("photoMessage").textContent = "";
+
+    rememberSelection();
+
+  } catch (error) {
+
+    $("photoMessage").textContent =
+      error.message;
+
+  } finally {
+
+    uploading = false;
+
+    $("uploadPhoto").disabled = false;
+    $("publishButton").disabled = false;
+    $("logoutButton").disabled = false;
+    $("cancelEdit").disabled = false;
+  }
+};
 
 function buildArchive() {
 
@@ -496,28 +1260,27 @@ function buildArchive() {
   entries.forEach(entry => {
 
     if (entry.entry_date) {
+
       months.add(entry.entry_date.slice(0, 7));
     }
-
   });
-
-  const sortedMonths =
-    Array.from(months).sort().reverse();
 
   const select = $("archiveSelect");
 
   select.replaceChildren();
 
-  sortedMonths.forEach(month => {
+  Array.from(months)
+    .sort()
+    .reverse()
+    .forEach(month => {
 
-    const option = document.createElement("option");
+      const option = document.createElement("option");
 
-    option.value = month;
-    option.textContent = formatMonth(month);
+      option.value = month;
+      option.textContent = formatMonth(month);
 
-    select.appendChild(option);
-
-  });
+      select.appendChild(option);
+    });
 
   const allOption = document.createElement("option");
 
@@ -530,12 +1293,14 @@ function buildArchive() {
     selectedMonth !== "all" &&
     !months.has(selectedMonth)
   ) {
+
     selectedMonth = currentMonth;
   }
 
   select.value = selectedMonth;
 
   $("archivePanel").hidden = false;
+  $("searchPanel").hidden = false;
   $("archiveCount").hidden = false;
 }
 
@@ -543,17 +1308,21 @@ $("archiveSelect").onchange = event => {
 
   selectedMonth = event.target.value;
 
-  renderEntries();
+  $("journalSearch").value = "";
 
+  renderEntries();
 };
+
+$("journalSearch").oninput = renderEntries;
 
 function resetEditor() {
 
   editingId = null;
+  savedRange = null;
 
   $("entryDate").value = today();
   $("entryTitle").value = "";
-  $("entryBody").value = "";
+  $("entryBody").innerHTML = "";
 
   $("editorHeading").textContent =
     "New Journal Entry";
@@ -562,12 +1331,21 @@ function resetEditor() {
     "Publish Entry";
 
   $("cancelEdit").hidden = true;
+
+  $("previewPanel").hidden = true;
+  $("photoPanel").hidden = true;
+
+  $("photoFile").value = "";
+  $("photoAlt").value = "";
+  $("photoCaption").value = "";
+  $("photoMessage").textContent = "";
 }
 
 async function loadEntries() {
 
   let allEntries = [];
   let start = 0;
+
   const pageSize = 500;
 
   while (true) {
@@ -585,10 +1363,8 @@ async function loadEntries() {
       $("entries").textContent =
         "Unable to load journal entries.";
 
-      $("archivePanel").hidden = true;
-      $("archiveCount").hidden = true;
-
       message(error.message);
+
       return;
     }
 
@@ -603,57 +1379,89 @@ async function loadEntries() {
 
   entries = allEntries;
 
-  buildArchive();
+  entriesLoaded = true;
 
+  buildArchive();
   renderEntries();
 }
 
 function renderEntries() {
 
+  if (!entriesLoaded) return;
+
   $("entries").replaceChildren();
 
-  const visibleEntries =
-    selectedMonth === "all"
-      ? entries
-      : entries.filter(entry =>
-          entry.entry_date &&
-          entry.entry_date.slice(0, 7) === selectedMonth
-        );
+  const search =
+    $("journalSearch").value.trim().toLowerCase();
+
+  let visibleEntries;
+
+  if (search) {
+
+    visibleEntries = entries.filter(entry => {
+
+      const text =
+        entry.title + " " + bodyText(entry.body);
+
+      return text.toLowerCase().includes(search);
+    });
+
+  } else {
+
+    visibleEntries =
+      selectedMonth === "all"
+        ? entries
+        : entries.filter(entry =>
+            entry.entry_date &&
+            entry.entry_date.slice(0, 7) === selectedMonth
+          );
+  }
 
   const count = visibleEntries.length;
 
   $("archiveCount").textContent =
-    count + (count === 1 ? " journal entry" : " journal entries");
+    count +
+    (count === 1 ? " journal entry" : " journal entries") +
+    (search ? " found across all months" : "");
 
-  if (!visibleEntries.length) {
+  if (!count) {
 
     const empty = document.createElement("p");
 
-    empty.textContent = entries.length
-      ? "No journal entries have been published for this month yet."
-      : "The journey begins here. Journal entries are coming soon.";
+    empty.textContent = search
+      ? "No journal entries match your search."
+      : entries.length
+        ? "No journal entries have been published for this month yet."
+        : "The journey begins here. Journal entries are coming soon.";
 
     $("entries").appendChild(empty);
+
     return;
   }
 
   visibleEntries.forEach(entry => {
 
     const article = document.createElement("article");
+
     article.className = "entry";
 
     const date = document.createElement("div");
+
     date.className = "date";
     date.textContent = formatDate(entry.entry_date);
 
     const title = document.createElement("h2");
+
     title.textContent = entry.title;
 
     const body = document.createElement("div");
+
     body.className = "entry-body";
-    body.textContent = entry.body;
+
+    body.innerHTML = bodyHTML(entry.body);
 
     const heart = document.createElement("button");
+
     heart.className = "heart";
 
     const liked = likedEntries.includes(entry.id);
@@ -675,17 +1483,23 @@ function renderEntries() {
     if (isOwner && !recoveryMode) {
 
       const actions = document.createElement("div");
+
       actions.className = "admin-actions";
 
       const edit = document.createElement("button");
+
       edit.textContent = "Edit";
+
       edit.onclick = () => editEntry(entry);
 
       const remove = document.createElement("button");
+
       remove.textContent = "Delete";
+
       remove.onclick = () => deleteEntry(entry.id);
 
       actions.append(edit, remove);
+
       article.appendChild(actions);
     }
 
@@ -706,8 +1520,11 @@ async function addHeart(id, button) {
   );
 
   if (error) {
+
     button.disabled = false;
+
     message(error.message);
+
     return;
   }
 
@@ -732,6 +1549,7 @@ function showRecovery(session) {
   $("adminPanel").hidden = true;
   $("ownerLogin").hidden = true;
   $("resetPanel").hidden = false;
+  $("previewPanel").hidden = true;
 
   renderEntries();
 
@@ -740,11 +1558,12 @@ function showRecovery(session) {
     $("resetButton").disabled = true;
 
     $("resetMessage").textContent =
-      "This recovery link is invalid or expired. Please request a new link.";
+      "This recovery link is invalid or expired. Please reopen the journal without the recovery link and request a new one.";
 
   } else {
 
     $("resetButton").disabled = false;
+
     $("resetMessage").textContent = "";
   }
 
@@ -784,7 +1603,9 @@ $("loginForm").onsubmit = async event => {
   event.preventDefault();
 
   $("signInButton").disabled = true;
-  $("loginMessage").textContent = "Signing in...";
+
+  $("loginMessage").textContent =
+    "Signing in...";
 
   try {
 
@@ -794,13 +1615,7 @@ $("loginForm").onsubmit = async event => {
         password: $("password").value
       });
 
-    if (error) {
-
-      $("loginMessage").textContent =
-        error.message;
-
-      return;
-    }
+    if (error) throw error;
 
     $("password").value = "";
 
@@ -861,9 +1676,10 @@ $("forgotPassword").onclick = async () => {
         redirectTo: SITE_URL
       });
 
-    $("loginMessage").textContent = error
-      ? error.message
-      : "Check your email for a password recovery link.";
+    if (error) throw error;
+
+    $("loginMessage").textContent =
+      "Check your email for a password recovery link.";
 
   } catch (error) {
 
@@ -881,7 +1697,9 @@ $("resetForm").onsubmit = async event => {
   event.preventDefault();
 
   const password = $("newPassword").value;
-  const confirmation = $("confirmPassword").value;
+
+  const confirmation =
+    $("confirmPassword").value;
 
   if (password.length < 8) {
 
@@ -914,23 +1732,16 @@ $("resetForm").onsubmit = async event => {
       sessionData.session?.user?.id !== OWNER_ID
     ) {
 
-      $("resetMessage").textContent =
-        "Your recovery session is invalid. Please request a new link.";
-
-      return;
+      throw new Error(
+        "Your recovery session is invalid."
+      );
     }
 
     const { error } = await db.auth.updateUser({
       password: password
     });
 
-    if (error) {
-
-      $("resetMessage").textContent =
-        error.message;
-
-      return;
-    }
+    if (error) throw error;
 
     $("newPassword").value = "";
     $("confirmPassword").value = "";
@@ -941,7 +1752,7 @@ $("resetForm").onsubmit = async event => {
     if (signOutError) {
 
       $("resetMessage").textContent =
-        "Password saved, but sign-out failed. Close this page and reopen the journal.";
+        "Password saved, but sign-out failed. Reopen the journal.";
 
       return;
     }
@@ -955,7 +1766,6 @@ $("resetForm").onsubmit = async event => {
     );
 
     $("resetPanel").hidden = true;
-    $("ownerLogin").hidden = false;
 
     updateSession(null);
 
@@ -982,7 +1792,9 @@ $("resetForm").onsubmit = async event => {
 function updateSession(session) {
 
   if (recoveryMode) {
+
     showRecovery(session);
+
     return;
   }
 
@@ -992,7 +1804,12 @@ function updateSession(session) {
   $("ownerLogin").hidden = false;
 
   if (isOwner) {
+
     $("loginPanel").hidden = true;
+
+  } else {
+
+    $("previewPanel").hidden = true;
   }
 
   $("ownerLogin").textContent =
@@ -1003,10 +1820,25 @@ function updateSession(session) {
 
 $("logoutButton").onclick = async () => {
 
+  if (uploading) return;
+
+  if (
+    $("entryTitle").value.trim() ||
+    $("entryBody").textContent.trim() ||
+    $("entryBody").querySelector("img")
+  ) {
+
+    if (!confirm(
+      "Sign out and discard any unsaved changes?"
+    )) return;
+  }
+
   const { error } = await db.auth.signOut();
 
   if (error) {
+
     message(error.message);
+
     return;
   }
 
@@ -1017,19 +1849,64 @@ $("logoutButton").onclick = async () => {
   message("You have signed out.");
 };
 
+$("previewButton").onclick = () => {
+
+  if (!isOwner || recoveryMode) return;
+
+  $("previewDate").textContent =
+    formatDate($("entryDate").value);
+
+  $("previewTitle").textContent =
+    $("entryTitle").value.trim() || "Untitled Entry";
+
+  $("previewBody").innerHTML =
+    sanitizeHTML($("entryBody").innerHTML);
+
+  $("previewPanel").hidden = false;
+
+  $("previewPanel").scrollIntoView({
+    behavior: "smooth"
+  });
+};
+
+$("closePreview").onclick = () => {
+
+  $("previewPanel").hidden = true;
+
+  $("adminPanel").scrollIntoView({
+    behavior: "smooth"
+  });
+};
+
 $("entryForm").onsubmit = async event => {
 
   event.preventDefault();
 
-  if (!isOwner || recoveryMode) return;
+  if (!isOwner || recoveryMode || uploading) {
+    return;
+  }
+
+  const html =
+    sanitizeHTML($("entryBody").innerHTML);
+
+  const check = document.createElement("div");
+
+  check.innerHTML = html;
 
   const entry = {
+
     title: $("entryTitle").value.trim(),
-    body: $("entryBody").value.trim(),
+
+    body: RICH_PREFIX + html,
+
     entry_date: $("entryDate").value
   };
 
-  if (!entry.title || !entry.body) {
+  if (
+    !entry.title ||
+    (!check.textContent.trim() &&
+     !check.querySelector("img"))
+  ) {
 
     message("Please enter a title and journal entry.");
 
@@ -1038,48 +1915,72 @@ $("entryForm").onsubmit = async event => {
 
   $("publishButton").disabled = true;
 
-  const result = editingId
-    ? await db.from("gratitude")
-        .update(entry)
-        .eq("id", editingId)
-        .select("id")
-        .single()
-    : await db.from("gratitude")
-        .insert(entry)
-        .select("id")
-        .single();
+  try {
 
-  $("publishButton").disabled = false;
+    const result = editingId
+      ? await db.from("gratitude")
+          .update(entry)
+          .eq("id", editingId)
+          .select("id")
+          .single()
+      : await db.from("gratitude")
+          .insert(entry)
+          .select("id")
+          .single();
 
-  if (result.error) {
+    if (result.error) throw result.error;
 
-    message(result.error.message);
+    message(
+      editingId
+        ? "Journal entry updated."
+        : "Journal entry published."
+    );
 
-    return;
+    selectedMonth = entry.entry_date.slice(0, 7);
+
+    $("journalSearch").value = "";
+
+    resetEditor();
+
+    await loadEntries();
+
+  } catch (error) {
+
+    message(error.message);
+
+  } finally {
+
+    $("publishButton").disabled = false;
   }
-
-  message(
-    editingId
-      ? "Journal entry updated."
-      : "Journal entry published."
-  );
-
-  selectedMonth = entry.entry_date.slice(0, 7);
-
-  resetEditor();
-
-  await loadEntries();
 };
 
 function editEntry(entry) {
 
-  if (!isOwner || recoveryMode) return;
+  if (!isOwner || recoveryMode || uploading) {
+    return;
+  }
+
+  if (
+    $("entryTitle").value.trim() ||
+    $("entryBody").textContent.trim() ||
+    $("entryBody").querySelector("img")
+  ) {
+
+    if (!confirm(
+      "Open this entry and discard any unsaved changes?"
+    )) return;
+  }
+
+  resetEditor();
 
   editingId = entry.id;
 
   $("entryDate").value = entry.entry_date;
+
   $("entryTitle").value = entry.title;
-  $("entryBody").value = entry.body;
+
+  $("entryBody").innerHTML =
+    bodyHTML(entry.body);
 
   $("editorHeading").textContent =
     "Edit Journal Entry";
@@ -1094,14 +1995,24 @@ function editEntry(entry) {
   });
 }
 
-$("cancelEdit").onclick = resetEditor;
+$("cancelEdit").onclick = () => {
+
+  if (uploading) return;
+
+  if (confirm("Discard your unsaved changes?")) {
+
+    resetEditor();
+  }
+};
 
 async function deleteEntry(id) {
 
-  if (!isOwner || recoveryMode) return;
+  if (!isOwner || recoveryMode || uploading) {
+    return;
+  }
 
   if (!confirm(
-    "Are you sure you want to delete this entry?"
+    "Are you sure you want to permanently delete this journal entry?"
   )) return;
 
   const { error } = await db
@@ -1119,6 +2030,7 @@ async function deleteEntry(id) {
   }
 
   if (editingId === id) {
+
     resetEditor();
   }
 
@@ -1152,6 +2064,7 @@ async function initialize() {
     await db.auth.getSession();
 
   if (error) {
+
     message(error.message);
   }
 
@@ -1166,10 +2079,13 @@ async function initialize() {
     recoveryMode = false;
 
     $("resetPanel").hidden = true;
-    $("ownerLogin").hidden = false;
-    $("loginPanel").hidden = false;
 
     updateSession(data.session);
+
+    if (!isOwner) {
+
+      $("loginPanel").hidden = false;
+    }
 
     $("loginMessage").textContent =
       "Your recovery link is invalid or expired. Please request a new one.";
@@ -1187,6 +2103,6 @@ async function initialize() {
 initialize();
 
 </script>
- 
+
 </body>
 </html>
