@@ -1,7 +1,208 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Art of Being Kind and Grateful | Victor Lee Walker</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --background: #f6f3ed;
+  --paper: #ffffff;
+  --ink: #302c26;
+  --muted: #746d62;
+  --accent: #53674d;
+  --border: #ded8cc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--ink);
+  font-family: Georgia, serif;
+  line-height: 1.8;
+}
+
+header {
+  text-align: center;
+  padding: 65px 20px 45px;
+  border-bottom: 1px solid var(--border);
+}
+
+h1 {
+  font-size: clamp(32px, 6vw, 58px);
+  font-weight: normal;
+  line-height: 1.2;
+  max-width: 800px;
+  margin: 0 auto 20px;
+}
+
+.author {
+  font-size: clamp(17px, 3vw, 21px);
+  color: var(--ink);
+  margin: 10px 0 15px;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 18px;
+  font-style: italic;
+}
+
+main {
+  max-width: 780px;
+  margin: 40px auto;
+  padding: 0 20px;
+}
+
+.entry {
+  background: var(--paper);
+  padding: 32px;
+  margin-bottom: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.entry h2 {
+  font-size: 27px;
+  font-weight: normal;
+  line-height: 1.4;
+  margin: 10px 0 18px;
+}
+
+.date {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.entry-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 18px;
+}
+
+button {
+  cursor: pointer;
+  font: inherit;
+  padding: 9px 18px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--accent);
+  color: white;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.heart {
+  background: transparent;
+  color: #a23b45;
+  font-size: 21px;
+  border: none;
+  padding: 8px 0;
+  margin-top: 15px;
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.panel {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  padding: 25px;
+  margin-bottom: 30px;
+  border-radius: 6px;
+}
+
+label {
+  display: block;
+  margin-top: 12px;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 12px;
+  margin: 5px 0 15px;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: white;
+}
+
+textarea {
+  min-height: 220px;
+  resize: vertical;
+}
+
+footer {
+  text-align: center;
+  padding: 30px 20px 50px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+footer a {
+  color: var(--accent);
+}
+
+.owner-link {
+  background: none;
+  border: none;
+  color: var(--muted);
+  text-decoration: underline;
+  font-size: 13px;
+}
+
+#message, #loginMessage, #resetMessage {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--accent);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 600px) {
+  header {
+    padding: 45px 20px 30px;
+  }
+
+  main {
+    margin-top: 25px;
+    padding: 0 14px;
+  }
+
+  .entry {
+    padding: 22px;
+  }
+
+  .entry-body {
+    font-size: 17px;
+  }
+}
+</style>
+</head>
+
+<body>
+
 <header>
   <h1>The Art of Being Kind and Grateful</h1>
 
-  <p style="font-size: 20px; margin: 10px 0 15px;">
+  <p class="author">
     The Personal Journal of Victor Lee Walker
   </p>
 
@@ -10,3 +211,811 @@
     Becoming more human.
   </div>
 </header>
+
+<main>
+
+<p id="message" role="status" aria-live="polite"></p>
+
+<section id="loginPanel" class="panel" hidden>
+
+  <h2>Owner Login</h2>
+
+  <form id="loginForm">
+
+    <label for="email">Email address</label>
+    <input id="email" type="email"
+           autocomplete="username" required>
+
+    <label for="password">Password</label>
+    <input id="password" type="password"
+           autocomplete="current-password" required>
+
+    <button id="signInButton" type="submit">
+      Sign In
+    </button>
+
+    <button id="forgotPassword"
+            class="owner-link" type="button">
+      Forgot Password?
+    </button>
+
+    <p id="loginMessage" role="status"></p>
+
+  </form>
+
+</section>
+
+<section id="resetPanel" class="panel" hidden>
+
+  <h2>Reset Your Password</h2>
+
+  <p>Choose a new password for your gratitude journal.</p>
+
+  <form id="resetForm">
+
+    <label for="newPassword">New Password</label>
+    <input id="newPassword"
+           type="password"
+           autocomplete="new-password"
+           minlength="8" required>
+
+    <label for="confirmPassword">Confirm New Password</label>
+    <input id="confirmPassword"
+           type="password"
+           autocomplete="new-password"
+           minlength="8" required>
+
+    <button id="resetButton" type="submit">
+      Save New Password
+    </button>
+
+    <p id="resetMessage" role="status"></p>
+
+  </form>
+
+</section>
+
+<section id="adminPanel" class="panel" hidden>
+
+  <h2 id="editorHeading">New Journal Entry</h2>
+
+  <form id="entryForm">
+
+    <label for="entryDate">Date</label>
+    <input id="entryDate" type="date" required>
+
+    <label for="entryTitle">Title</label>
+    <input id="entryTitle" type="text" required>
+
+    <label for="entryBody">Journal Entry</label>
+    <textarea id="entryBody" required></textarea>
+
+    <button id="publishButton" type="submit">
+      Publish Entry
+    </button>
+
+    <button id="cancelEdit" type="button" hidden>
+      Cancel Edit
+    </button>
+
+    <button id="logoutButton" type="button">
+      Sign Out
+    </button>
+
+  </form>
+
+</section>
+
+<section id="entries" aria-label="Journal entries">
+  <p>Loading journal entries...</p>
+</section>
+
+</main>
+
+<footer>
+
+  <p>Kindness is a practice. Gratitude is a way of seeing.</p>
+
+  <p>&copy; <span id="year"></span> Victor Lee Walker</p>
+
+  <p>
+    <a href="https://www.victorleewalker.com">
+      Return to Main Website
+    </a>
+  </p>
+
+  <button id="ownerLogin" class="owner-link">
+    Owner Login
+  </button>
+
+</footer>
+
+<script>
+
+const SUPABASE_URL =
+  "https://ggoqykgnbogzxuzcamle.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_9CrCUNwLRo71QnV8LXJRsA_9-CbRj4W";
+
+const OWNER_ID =
+  "f445e48d-4087-4042-ac55-1409dadf08d5";
+
+const SITE_URL =
+  "https://victorleewalker.github.io/kindness-and-gratitude/";
+
+const recoveryHash =
+  new URLSearchParams(window.location.hash.slice(1));
+
+const recoveryQuery =
+  new URLSearchParams(window.location.search);
+
+let recoveryMode =
+  recoveryHash.get("type") === "recovery" ||
+  recoveryQuery.get("type") === "recovery" ||
+  recoveryQuery.get("recovery") === "1";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const $ = id => document.getElementById(id);
+
+let isOwner = false;
+let editingId = null;
+let entries = [];
+
+let visitorId = localStorage.getItem(
+  "gratitudeVisitorId"
+);
+
+if (!visitorId) {
+  visitorId = crypto.randomUUID();
+
+  localStorage.setItem(
+    "gratitudeVisitorId",
+    visitorId
+  );
+}
+
+let likedEntries;
+
+try {
+  likedEntries = JSON.parse(
+    localStorage.getItem("gratitudeLiked") || "[]"
+  );
+
+  if (!Array.isArray(likedEntries)) {
+    likedEntries = [];
+  }
+
+} catch {
+  likedEntries = [];
+}
+
+function message(text) {
+  $("message").textContent = text;
+}
+
+function today() {
+  const d = new Date();
+
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0")
+  ].join("-");
+}
+
+function formatDate(value) {
+  return new Date(value + "T12:00:00")
+    .toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric"
+    });
+}
+
+function resetEditor() {
+
+  editingId = null;
+
+  $("entryDate").value = today();
+  $("entryTitle").value = "";
+  $("entryBody").value = "";
+
+  $("editorHeading").textContent =
+    "New Journal Entry";
+
+  $("publishButton").textContent =
+    "Publish Entry";
+
+  $("cancelEdit").hidden = true;
+}
+
+async function loadEntries() {
+
+  const { data, error } = await db
+    .from("gratitude")
+    .select("*")
+    .order("entry_date", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    $("entries").textContent =
+      "Unable to load journal entries.";
+
+    message(error.message);
+    return;
+  }
+
+  entries = data || [];
+
+  renderEntries();
+}
+
+function renderEntries() {
+
+  $("entries").replaceChildren();
+
+  if (!entries.length) {
+
+    const empty = document.createElement("p");
+
+    empty.textContent =
+      "The journey begins here. Journal entries are coming soon.";
+
+    $("entries").appendChild(empty);
+    return;
+  }
+
+  entries.forEach(entry => {
+
+    const article = document.createElement("article");
+    article.className = "entry";
+
+    const date = document.createElement("div");
+    date.className = "date";
+    date.textContent = formatDate(entry.entry_date);
+
+    const title = document.createElement("h2");
+    title.textContent = entry.title;
+
+    const body = document.createElement("div");
+    body.className = "entry-body";
+    body.textContent = entry.body;
+
+    const heart = document.createElement("button");
+    heart.className = "heart";
+
+    const liked = likedEntries.includes(entry.id);
+
+    heart.textContent =
+      (liked ? "♥ " : "♡ ") + (entry.hearts ?? 0);
+
+    heart.disabled = liked;
+
+    heart.setAttribute(
+      "aria-label",
+      liked ? "Heart already given" : "Give a heart"
+    );
+
+    heart.onclick = () => addHeart(entry.id, heart);
+
+    article.append(date, title, body, heart);
+
+    if (isOwner && !recoveryMode) {
+
+      const actions = document.createElement("div");
+      actions.className = "admin-actions";
+
+      const edit = document.createElement("button");
+      edit.textContent = "Edit";
+      edit.onclick = () => editEntry(entry);
+
+      const remove = document.createElement("button");
+      remove.textContent = "Delete";
+      remove.onclick = () => deleteEntry(entry.id);
+
+      actions.append(edit, remove);
+      article.appendChild(actions);
+    }
+
+    $("entries").appendChild(article);
+  });
+}
+
+async function addHeart(id, button) {
+
+  button.disabled = true;
+
+  const { error } = await db.rpc(
+    "add_gratitude_heart",
+    {
+      p_entry_id: id,
+      p_visitor_id: visitorId
+    }
+  );
+
+  if (error) {
+    button.disabled = false;
+    message(error.message);
+    return;
+  }
+
+  likedEntries.push(id);
+
+  localStorage.setItem(
+    "gratitudeLiked",
+    JSON.stringify(likedEntries)
+  );
+
+  message("");
+
+  await loadEntries();
+}
+
+function showRecovery(session) {
+
+  recoveryMode = true;
+  isOwner = false;
+
+  $("loginPanel").hidden = true;
+  $("adminPanel").hidden = true;
+  $("ownerLogin").hidden = true;
+  $("resetPanel").hidden = false;
+
+  renderEntries();
+
+  if (session?.user?.id !== OWNER_ID) {
+
+    $("resetButton").disabled = true;
+
+    $("resetMessage").textContent =
+      "This recovery link is invalid or expired. Please request a new link.";
+
+  } else {
+
+    $("resetButton").disabled = false;
+    $("resetMessage").textContent = "";
+  }
+
+  $("resetPanel").scrollIntoView({
+    behavior: "smooth"
+  });
+}
+
+$("ownerLogin").onclick = () => {
+
+  if (recoveryMode) return;
+
+  if (isOwner) {
+
+    $("adminPanel").scrollIntoView({
+      behavior: "smooth"
+    });
+
+    return;
+  }
+
+  $("loginPanel").hidden =
+    !$("loginPanel").hidden;
+
+  if (!$("loginPanel").hidden) {
+
+    $("loginPanel").scrollIntoView({
+      behavior: "smooth"
+    });
+
+    $("email").focus();
+  }
+};
+
+$("loginForm").onsubmit = async event => {
+
+  event.preventDefault();
+
+  $("signInButton").disabled = true;
+  $("loginMessage").textContent = "Signing in...";
+
+  try {
+
+    const { data, error } =
+      await db.auth.signInWithPassword({
+        email: $("email").value.trim(),
+        password: $("password").value
+      });
+
+    if (error) {
+
+      $("loginMessage").textContent =
+        error.message;
+
+      return;
+    }
+
+    $("password").value = "";
+
+    if (data.user.id !== OWNER_ID) {
+
+      await db.auth.signOut();
+
+      $("loginMessage").textContent =
+        "This account is not authorized.";
+
+      return;
+    }
+
+    updateSession(data.session);
+
+    $("loginMessage").textContent = "";
+
+    message("You are signed in.");
+
+    $("adminPanel").scrollIntoView({
+      behavior: "smooth"
+    });
+
+  } catch (error) {
+
+    $("loginMessage").textContent =
+      error.message;
+
+  } finally {
+
+    $("signInButton").disabled = false;
+  }
+};
+
+$("forgotPassword").onclick = async () => {
+
+  const email = $("email").value.trim();
+
+  if (!email || !$("email").checkValidity()) {
+
+    $("loginMessage").textContent =
+      "Please enter your email address first.";
+
+    $("email").focus();
+
+    return;
+  }
+
+  $("forgotPassword").disabled = true;
+
+  $("loginMessage").textContent =
+    "Sending password recovery email...";
+
+  try {
+
+    const { error } =
+      await db.auth.resetPasswordForEmail(email, {
+        redirectTo: SITE_URL
+      });
+
+    $("loginMessage").textContent = error
+      ? error.message
+      : "Check your email for a password recovery link.";
+
+  } catch (error) {
+
+    $("loginMessage").textContent =
+      error.message;
+
+  } finally {
+
+    $("forgotPassword").disabled = false;
+  }
+};
+
+$("resetForm").onsubmit = async event => {
+
+  event.preventDefault();
+
+  const password = $("newPassword").value;
+  const confirmation = $("confirmPassword").value;
+
+  if (password.length < 8) {
+
+    $("resetMessage").textContent =
+      "Your password must contain at least 8 characters.";
+
+    return;
+  }
+
+  if (password !== confirmation) {
+
+    $("resetMessage").textContent =
+      "Your passwords do not match.";
+
+    return;
+  }
+
+  $("resetButton").disabled = true;
+
+  $("resetMessage").textContent =
+    "Saving your new password...";
+
+  try {
+
+    const { data: sessionData } =
+      await db.auth.getSession();
+
+    if (
+      !recoveryMode ||
+      sessionData.session?.user?.id !== OWNER_ID
+    ) {
+
+      $("resetMessage").textContent =
+        "Your recovery session is invalid. Please request a new link.";
+
+      return;
+    }
+
+    const { error } = await db.auth.updateUser({
+      password: password
+    });
+
+    if (error) {
+
+      $("resetMessage").textContent =
+        error.message;
+
+      return;
+    }
+
+    $("newPassword").value = "";
+    $("confirmPassword").value = "";
+
+    const { error: signOutError } =
+      await db.auth.signOut();
+
+    if (signOutError) {
+
+      $("resetMessage").textContent =
+        "Password saved, but sign-out failed. Close this page and reopen the journal.";
+
+      return;
+    }
+
+    recoveryMode = false;
+
+    history.replaceState(
+      null,
+      "",
+      window.location.pathname
+    );
+
+    $("resetPanel").hidden = true;
+    $("ownerLogin").hidden = false;
+
+    updateSession(null);
+
+    $("loginPanel").hidden = false;
+
+    $("loginMessage").textContent =
+      "Your password has been changed. Sign in with your new password.";
+
+    $("loginPanel").scrollIntoView({
+      behavior: "smooth"
+    });
+
+  } catch (error) {
+
+    $("resetMessage").textContent =
+      error.message;
+
+  } finally {
+
+    $("resetButton").disabled = false;
+  }
+};
+
+function updateSession(session) {
+
+  if (recoveryMode) {
+    showRecovery(session);
+    return;
+  }
+
+  isOwner = session?.user?.id === OWNER_ID;
+
+  $("adminPanel").hidden = !isOwner;
+  $("ownerLogin").hidden = false;
+
+  if (isOwner) {
+    $("loginPanel").hidden = true;
+  }
+
+  $("ownerLogin").textContent =
+    isOwner ? "Manage Journal" : "Owner Login";
+
+  renderEntries();
+}
+
+$("logoutButton").onclick = async () => {
+
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    message(error.message);
+    return;
+  }
+
+  resetEditor();
+
+  updateSession(null);
+
+  message("You have signed out.");
+};
+
+$("entryForm").onsubmit = async event => {
+
+  event.preventDefault();
+
+  if (!isOwner || recoveryMode) return;
+
+  const entry = {
+    title: $("entryTitle").value.trim(),
+    body: $("entryBody").value.trim(),
+    entry_date: $("entryDate").value
+  };
+
+  if (!entry.title || !entry.body) {
+
+    message("Please enter a title and journal entry.");
+
+    return;
+  }
+
+  $("publishButton").disabled = true;
+
+  const result = editingId
+    ? await db.from("gratitude")
+        .update(entry)
+        .eq("id", editingId)
+        .select("id")
+        .single()
+    : await db.from("gratitude")
+        .insert(entry)
+        .select("id")
+        .single();
+
+  $("publishButton").disabled = false;
+
+  if (result.error) {
+
+    message(result.error.message);
+
+    return;
+  }
+
+  message(
+    editingId
+      ? "Journal entry updated."
+      : "Journal entry published."
+  );
+
+  resetEditor();
+
+  await loadEntries();
+};
+
+function editEntry(entry) {
+
+  if (!isOwner || recoveryMode) return;
+
+  editingId = entry.id;
+
+  $("entryDate").value = entry.entry_date;
+  $("entryTitle").value = entry.title;
+  $("entryBody").value = entry.body;
+
+  $("editorHeading").textContent =
+    "Edit Journal Entry";
+
+  $("publishButton").textContent =
+    "Save Changes";
+
+  $("cancelEdit").hidden = false;
+
+  $("adminPanel").scrollIntoView({
+    behavior: "smooth"
+  });
+}
+
+$("cancelEdit").onclick = resetEditor;
+
+async function deleteEntry(id) {
+
+  if (!isOwner || recoveryMode) return;
+
+  if (!confirm(
+    "Are you sure you want to delete this entry?"
+  )) return;
+
+  const { error } = await db
+    .from("gratitude")
+    .delete()
+    .eq("id", id)
+    .select("id")
+    .single();
+
+  if (error) {
+
+    message(error.message);
+
+    return;
+  }
+
+  if (editingId === id) {
+    resetEditor();
+  }
+
+  message("Journal entry deleted.");
+
+  await loadEntries();
+}
+
+db.auth.onAuthStateChange((event, session) => {
+
+  if (event === "PASSWORD_RECOVERY") {
+
+    recoveryMode = true;
+
+    showRecovery(session);
+
+  } else {
+
+    updateSession(session);
+  }
+});
+
+async function initialize() {
+
+  $("year").textContent =
+    new Date().getFullYear();
+
+  resetEditor();
+
+  const { data, error } =
+    await db.auth.getSession();
+
+  if (error) {
+    message(error.message);
+  }
+
+  updateSession(data.session);
+
+  const recoveryError =
+    recoveryHash.get("error_description") ||
+    recoveryQuery.get("error_description");
+
+  if (recoveryError) {
+
+    recoveryMode = false;
+
+    $("resetPanel").hidden = true;
+    $("ownerLogin").hidden = false;
+    $("loginPanel").hidden = false;
+
+    $("loginMessage").textContent =
+      "Your recovery link is invalid or expired. Please request a new one.";
+
+    history.replaceState(
+      null,
+      "",
+      window.location.pathname
+    );
+  }
+
+  await loadEntries();
+}
+
+initialize();
+
+</script>
+
+</body>
+</html>
