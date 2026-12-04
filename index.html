@@ -77,7 +77,7 @@ main {
   margin: 0;
 }
 
-.archive select {
+select {
   font: inherit;
   color: var(--ink);
   background: var(--paper);
@@ -252,12 +252,39 @@ input, textarea {
   color: var(--muted);
 }
 
-.photo-panel {
-  padding: 15px;
+.photo-panel,
+.schedule-panel {
+  padding: 18px;
   background: var(--background);
   border: 1px solid var(--border);
   margin-bottom: 20px;
   border-radius: 5px;
+}
+
+.schedule-panel h3 {
+  margin-top: 0;
+  font-weight: normal;
+}
+
+.schedule-panel select {
+  width: 100%;
+}
+
+.scheduled-label {
+  display: inline-block;
+  font-size: 13px;
+  padding: 3px 10px;
+  background: #eeeae2;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+
+.scheduled-date {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 12px;
 }
 
 .secondary {
@@ -284,10 +311,7 @@ footer a {
   font-size: 13px;
 }
 
-#message,
-#loginMessage,
-#resetMessage,
-#photoMessage {
+.status {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--accent);
@@ -341,7 +365,8 @@ footer a {
 
 <main>
 
-<p id="message" role="status" aria-live="polite"></p>
+<p id="message" class="status"
+   role="status" aria-live="polite"></p>
 
 <section id="loginPanel" class="panel" hidden>
 
@@ -366,7 +391,8 @@ footer a {
       Forgot Password?
     </button>
 
-    <p id="loginMessage" role="status"></p>
+    <p id="loginMessage" class="status"
+       role="status"></p>
 
   </form>
 
@@ -379,6 +405,7 @@ footer a {
   <form id="resetForm">
 
     <label for="newPassword">New Password</label>
+
     <input id="newPassword"
            type="password"
            autocomplete="new-password"
@@ -397,7 +424,8 @@ footer a {
       Save New Password
     </button>
 
-    <p id="resetMessage" role="status"></p>
+    <p id="resetMessage" class="status"
+       role="status"></p>
 
   </form>
 
@@ -409,10 +437,12 @@ footer a {
 
   <form id="entryForm">
 
-    <label for="entryDate">Date</label>
+    <label for="entryDate">Journal Entry Date</label>
+
     <input id="entryDate" type="date" required>
 
     <label for="entryTitle">Title</label>
+
     <input id="entryTitle" type="text" required>
 
     <label id="bodyLabel">Journal Entry</label>
@@ -474,8 +504,7 @@ footer a {
          role="textbox"
          aria-labelledby="bodyLabel"
          aria-multiline="true"
-         spellcheck="true">
-    </div>
+         spellcheck="true"></div>
 
     <section id="photoPanel"
              class="photo-panel" hidden>
@@ -509,8 +538,8 @@ footer a {
       <p class="help">
         Maximum file size: 10 MB.
         JPG, PNG, WEBP and GIF images are supported.
-        Uploaded photographs are publicly accessible.
-        Only upload photographs you intend to share.
+        Uploaded photographs are publicly accessible,
+        including photographs for scheduled entries.
       </p>
 
       <button type="button" id="uploadPhoto">
@@ -522,9 +551,57 @@ footer a {
         Cancel
       </button>
 
-      <p id="photoMessage" role="status"></p>
+      <p id="photoMessage" class="status"
+         role="status"></p>
 
     </section>
+
+    <section class="schedule-panel">
+
+      <h3>Publication Settings</h3>
+
+      <label for="publicationMode">
+        When would you like to publish?
+      </label>
+
+      <select id="publicationMode">
+
+        <option value="now">
+          Publish Now
+        </option>
+
+        <option value="schedule">
+          Schedule Publication
+        </option>
+
+      </select>
+
+      <div id="scheduleFields" hidden>
+
+        <label for="scheduleDate">
+          Publication Date
+        </label>
+
+        <input id="scheduleDate" type="date">
+
+        <label for="scheduleTime">
+          Publication Time (Eastern Time)
+        </label>
+
+        <input id="scheduleTime" type="time">
+
+        <p class="help">
+          Your entry will become publicly available
+          at the selected date and time in New York,
+          even when your computer is turned off.
+        </p>
+
+      </div>
+
+    </section>
+
+    <p id="editorMessage" class="status"
+       role="status"></p>
 
     <div class="admin-actions">
 
@@ -562,6 +639,8 @@ footer a {
     Your changes have not been published.
   </p>
 
+  <p id="previewSchedule" class="scheduled-date"></p>
+
   <article class="entry">
 
     <div id="previewDate" class="date"></div>
@@ -577,6 +656,19 @@ footer a {
           type="button">
     Return to Editor
   </button>
+
+</section>
+
+<section id="scheduledPanel" class="panel" hidden>
+
+  <h2>Scheduled Journal Entries</h2>
+
+  <p class="help">
+    Only you can see these upcoming journal entries.
+    You may edit or delete them before publication.
+  </p>
+
+  <div id="scheduledEntries"></div>
 
 </section>
 
@@ -603,7 +695,7 @@ footer a {
          placeholder="Search by title or keyword">
 
   <p class="help">
-    Search looks through all journal entries.
+    Search looks through all published journal entries.
   </p>
 
 </section>
@@ -611,11 +703,12 @@ footer a {
 <p id="archiveCount"
    class="archive-count"
    aria-live="polite"
-   hidden>
-</p>
+   hidden></p>
 
 <section id="entries" aria-label="Journal entries">
+
   <p>Loading journal entries...</p>
+
 </section>
 
 </main>
@@ -661,6 +754,8 @@ const PHOTO_PREFIX =
 
 const RICH_PREFIX = "JOURNAL_HTML_V1:";
 
+const TIME_ZONE = "America/New_York";
+
 const recoveryHash =
   new URLSearchParams(window.location.hash.slice(1));
 
@@ -680,17 +775,21 @@ const $ = id => document.getElementById(id);
 
 let isOwner = false;
 let editingId = null;
+let originalPublishAt = null;
 let entries = [];
 let selectedMonth = today().slice(0, 7);
 let savedRange = null;
 let uploading = false;
+let saving = false;
 let entriesLoaded = false;
+let loadVersion = 0;
 
 let visitorId = localStorage.getItem(
   "gratitudeVisitorId"
 );
 
 if (!visitorId) {
+
   visitorId = crypto.randomUUID();
 
   localStorage.setItem(
@@ -702,6 +801,7 @@ if (!visitorId) {
 let likedEntries;
 
 try {
+
   likedEntries = JSON.parse(
     localStorage.getItem("gratitudeLiked") || "[]"
   );
@@ -711,6 +811,7 @@ try {
   }
 
 } catch {
+
   likedEntries = [];
 }
 
@@ -718,14 +819,94 @@ function message(text) {
   $("message").textContent = text;
 }
 
-function today() {
-  const d = new Date();
+function editorMessage(text) {
+  $("editorMessage").textContent = text;
+}
 
-  return [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, "0"),
-    String(d.getDate()).padStart(2, "0")
-  ].join("-");
+function easternParts(date) {
+
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(date);
+
+  return Object.fromEntries(
+    parts
+      .filter(part => part.type !== "literal")
+      .map(part => [part.type, part.value])
+  );
+}
+
+function today() {
+
+  const p = easternParts(new Date());
+
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+function easternDateTime(date) {
+
+  const p = easternParts(date);
+
+  return {
+    date: `${p.year}-${p.month}-${p.day}`,
+    time: `${p.hour}:${p.minute}`
+  };
+}
+
+function easternToISO(date, time) {
+
+  if (!date || !time) {
+    throw new Error(
+      "Please select a publication date and time."
+    );
+  }
+
+  const target = `${date}T${time}`;
+
+  const base = Date.parse(target + ":00Z");
+
+  if (!Number.isFinite(base)) {
+    throw new Error(
+      "Please select a valid publication date and time."
+    );
+  }
+
+  const matches = [];
+
+  for (const offset of [4, 5]) {
+
+    const candidate =
+      new Date(base + offset * 3600000);
+
+    const p = easternDateTime(candidate);
+
+    if (`${p.date}T${p.time}` === target) {
+      matches.push(candidate);
+    }
+  }
+
+  if (matches.length === 0) {
+
+    throw new Error(
+      "That time does not exist because of the daylight saving time change. Please choose another time."
+    );
+  }
+
+  if (matches.length > 1) {
+
+    throw new Error(
+      "That time occurs twice because of the daylight saving time change. Please choose another time."
+    );
+  }
+
+  return matches[0].toISOString();
 }
 
 function formatDate(value) {
@@ -749,6 +930,24 @@ function formatMonth(value) {
     });
 }
 
+function formatPublication(value) {
+
+  return new Date(value).toLocaleString("en-US", {
+    timeZone: TIME_ZONE,
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short"
+  });
+}
+
+function isScheduled(entry) {
+
+  return Date.parse(entry.publish_at) > Date.now();
+}
+
 function safeLink(value) {
 
   try {
@@ -760,6 +959,7 @@ function safeLink(value) {
       : null;
 
   } catch {
+
     return null;
   }
 }
@@ -767,6 +967,7 @@ function safeLink(value) {
 function sanitizeHTML(html) {
 
   const template = document.createElement("template");
+
   template.innerHTML = html;
 
   const output = document.createElement("div");
@@ -822,6 +1023,7 @@ function sanitizeHTML(html) {
       );
 
       if (href) {
+
         element.href = href;
         element.target = "_blank";
         element.rel = "noopener noreferrer";
@@ -842,6 +1044,10 @@ function sanitizeHTML(html) {
         node.getAttribute("alt") || "";
 
       element.loading = "lazy";
+
+      parent.appendChild(element);
+
+      return;
     }
 
     let destination = element;
@@ -1055,6 +1261,7 @@ $("addLink").onclick = () => {
   if (!url) {
 
     alert("Please enter a valid website address.");
+
     return;
   }
 
@@ -1111,7 +1318,7 @@ $("cancelPhoto").onclick = () => {
 
 $("uploadPhoto").onclick = async () => {
 
-  if (!isOwner || recoveryMode || uploading) {
+  if (!isOwner || recoveryMode || uploading || saving) {
     return;
   }
 
@@ -1251,19 +1458,79 @@ $("uploadPhoto").onclick = async () => {
   }
 };
 
+function updatePublicationControls() {
+
+  const scheduled =
+    $("publicationMode").value === "schedule";
+
+  $("scheduleFields").hidden = !scheduled;
+
+  $("scheduleDate").required = scheduled;
+  $("scheduleTime").required = scheduled;
+
+  if (scheduled) {
+
+    $("publishButton").textContent =
+      editingId
+        ? "Save Scheduled Entry"
+        : "Schedule Entry";
+
+  } else {
+
+    $("publishButton").textContent =
+      editingId ? "Save Changes" : "Publish Entry";
+  }
+}
+
+$("publicationMode").onchange =
+  updatePublicationControls;
+
+function getPublicationTime() {
+
+  if ($("publicationMode").value === "schedule") {
+
+    const value = easternToISO(
+      $("scheduleDate").value,
+      $("scheduleTime").value
+    );
+
+    if (Date.parse(value) <= Date.now()) {
+
+      throw new Error(
+        "Please choose a publication date and time in the future."
+      );
+    }
+
+    return value;
+  }
+
+  if (
+    editingId &&
+    originalPublishAt &&
+    Date.parse(originalPublishAt) <= Date.now()
+  ) {
+
+    return originalPublishAt;
+  }
+
+  return new Date().toISOString();
+}
+
 function buildArchive() {
 
   const currentMonth = today().slice(0, 7);
 
   const months = new Set([currentMonth]);
 
-  entries.forEach(entry => {
+  entries
+    .filter(entry => !isScheduled(entry))
+    .forEach(entry => {
 
-    if (entry.entry_date) {
+      if (entry.entry_date) {
 
-      months.add(entry.entry_date.slice(0, 7));
-    }
-  });
+        months.add(entry.entry_date.slice(0, 7));
+      }
+    });
 
   const select = $("archiveSelect");
 
@@ -1318,6 +1585,7 @@ $("journalSearch").oninput = renderEntries;
 function resetEditor() {
 
   editingId = null;
+  originalPublishAt = null;
   savedRange = null;
 
   $("entryDate").value = today();
@@ -1327,8 +1595,13 @@ function resetEditor() {
   $("editorHeading").textContent =
     "New Journal Entry";
 
-  $("publishButton").textContent =
-    "Publish Entry";
+  $("publicationMode").value = "now";
+
+  const future =
+    easternDateTime(new Date(Date.now() + 3600000));
+
+  $("scheduleDate").value = future.date;
+  $("scheduleTime").value = future.time;
 
   $("cancelEdit").hidden = true;
 
@@ -1339,9 +1612,15 @@ function resetEditor() {
   $("photoAlt").value = "";
   $("photoCaption").value = "";
   $("photoMessage").textContent = "";
+
+  editorMessage("");
+
+  updatePublicationControls();
 }
 
 async function loadEntries() {
+
+  const version = ++loadVersion;
 
   let allEntries = [];
   let start = 0;
@@ -1357,6 +1636,8 @@ async function loadEntries() {
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .range(start, start + pageSize - 1);
+
+    if (version !== loadVersion) return;
 
     if (error) {
 
@@ -1377,88 +1658,61 @@ async function loadEntries() {
     start += pageSize;
   }
 
-  entries = allEntries;
+  if (version !== loadVersion) return;
+
+  entries = isOwner && !recoveryMode
+    ? allEntries
+    : allEntries.filter(entry => !isScheduled(entry));
 
   entriesLoaded = true;
 
   buildArchive();
   renderEntries();
+  renderScheduledEntries();
 }
 
-function renderEntries() {
+function makeEntry(entry, scheduled = false) {
 
-  if (!entriesLoaded) return;
+  const article = document.createElement("article");
 
-  $("entries").replaceChildren();
+  article.className = "entry";
 
-  const search =
-    $("journalSearch").value.trim().toLowerCase();
+  if (scheduled) {
 
-  let visibleEntries;
+    const badge = document.createElement("div");
 
-  if (search) {
+    badge.className = "scheduled-label";
+    badge.textContent = "Scheduled";
 
-    visibleEntries = entries.filter(entry => {
+    const publication = document.createElement("div");
 
-      const text =
-        entry.title + " " + bodyText(entry.body);
+    publication.className = "scheduled-date";
 
-      return text.toLowerCase().includes(search);
-    });
+    publication.textContent =
+      "Publication: " +
+      formatPublication(entry.publish_at);
 
-  } else {
-
-    visibleEntries =
-      selectedMonth === "all"
-        ? entries
-        : entries.filter(entry =>
-            entry.entry_date &&
-            entry.entry_date.slice(0, 7) === selectedMonth
-          );
+    article.append(badge, publication);
   }
 
-  const count = visibleEntries.length;
+  const date = document.createElement("div");
 
-  $("archiveCount").textContent =
-    count +
-    (count === 1 ? " journal entry" : " journal entries") +
-    (search ? " found across all months" : "");
+  date.className = "date";
+  date.textContent = formatDate(entry.entry_date);
 
-  if (!count) {
+  const title = document.createElement("h2");
 
-    const empty = document.createElement("p");
+  title.textContent = entry.title;
 
-    empty.textContent = search
-      ? "No journal entries match your search."
-      : entries.length
-        ? "No journal entries have been published for this month yet."
-        : "The journey begins here. Journal entries are coming soon.";
+  const body = document.createElement("div");
 
-    $("entries").appendChild(empty);
+  body.className = "entry-body";
 
-    return;
-  }
+  body.innerHTML = bodyHTML(entry.body);
 
-  visibleEntries.forEach(entry => {
+  article.append(date, title, body);
 
-    const article = document.createElement("article");
-
-    article.className = "entry";
-
-    const date = document.createElement("div");
-
-    date.className = "date";
-    date.textContent = formatDate(entry.entry_date);
-
-    const title = document.createElement("h2");
-
-    title.textContent = entry.title;
-
-    const body = document.createElement("div");
-
-    body.className = "entry-body";
-
-    body.innerHTML = bodyHTML(entry.body);
+  if (!scheduled) {
 
     const heart = document.createElement("button");
 
@@ -1478,32 +1732,137 @@ function renderEntries() {
 
     heart.onclick = () => addHeart(entry.id, heart);
 
-    article.append(date, title, body, heart);
+    article.appendChild(heart);
+  }
 
-    if (isOwner && !recoveryMode) {
+  if (isOwner && !recoveryMode) {
 
-      const actions = document.createElement("div");
+    const actions = document.createElement("div");
 
-      actions.className = "admin-actions";
+    actions.className = "admin-actions";
 
-      const edit = document.createElement("button");
+    const edit = document.createElement("button");
 
-      edit.textContent = "Edit";
+    edit.textContent = "Edit";
 
-      edit.onclick = () => editEntry(entry);
+    edit.onclick = () => editEntry(entry);
 
-      const remove = document.createElement("button");
+    const remove = document.createElement("button");
 
-      remove.textContent = "Delete";
+    remove.textContent = "Delete";
 
-      remove.onclick = () => deleteEntry(entry.id);
+    remove.onclick = () => deleteEntry(entry.id);
 
-      actions.append(edit, remove);
+    actions.append(edit, remove);
 
-      article.appendChild(actions);
-    }
+    article.appendChild(actions);
+  }
 
-    $("entries").appendChild(article);
+  return article;
+}
+
+function renderScheduledEntries() {
+
+  $("scheduledEntries").replaceChildren();
+
+  if (!isOwner || recoveryMode) {
+
+    $("scheduledPanel").hidden = true;
+
+    return;
+  }
+
+  $("scheduledPanel").hidden = false;
+
+  const upcoming = entries
+    .filter(isScheduled)
+    .sort((a, b) =>
+      Date.parse(a.publish_at) -
+      Date.parse(b.publish_at)
+    );
+
+  if (!upcoming.length) {
+
+    const empty = document.createElement("p");
+
+    empty.textContent =
+      "You do not have any scheduled entries.";
+
+    $("scheduledEntries").appendChild(empty);
+
+    return;
+  }
+
+  upcoming.forEach(entry => {
+
+    $("scheduledEntries").appendChild(
+      makeEntry(entry, true)
+    );
+  });
+}
+
+function renderEntries() {
+
+  if (!entriesLoaded) return;
+
+  $("entries").replaceChildren();
+
+  const published =
+    entries.filter(entry => !isScheduled(entry));
+
+  const search =
+    $("journalSearch").value.trim().toLowerCase();
+
+  let visibleEntries;
+
+  if (search) {
+
+    visibleEntries = published.filter(entry => {
+
+      const text =
+        entry.title + " " + bodyText(entry.body);
+
+      return text.toLowerCase().includes(search);
+    });
+
+  } else {
+
+    visibleEntries =
+      selectedMonth === "all"
+        ? published
+        : published.filter(entry =>
+            entry.entry_date &&
+            entry.entry_date.slice(0, 7) === selectedMonth
+          );
+  }
+
+  const count = visibleEntries.length;
+
+  $("archiveCount").textContent =
+    count +
+    (count === 1 ? " journal entry" : " journal entries") +
+    (search ? " found across all months" : "");
+
+  if (!count) {
+
+    const empty = document.createElement("p");
+
+    empty.textContent = search
+      ? "No journal entries match your search."
+      : published.length
+        ? "No journal entries have been published for this month yet."
+        : "The journey begins here. Journal entries are coming soon.";
+
+    $("entries").appendChild(empty);
+
+    return;
+  }
+
+  visibleEntries.forEach(entry => {
+
+    $("entries").appendChild(
+      makeEntry(entry)
+    );
   });
 }
 
@@ -1550,15 +1909,19 @@ function showRecovery(session) {
   $("ownerLogin").hidden = true;
   $("resetPanel").hidden = false;
   $("previewPanel").hidden = true;
+  $("scheduledPanel").hidden = true;
+
+  entries = entries.filter(entry => !isScheduled(entry));
 
   renderEntries();
+  renderScheduledEntries();
 
   if (session?.user?.id !== OWNER_ID) {
 
     $("resetButton").disabled = true;
 
     $("resetMessage").textContent =
-      "This recovery link is invalid or expired. Please reopen the journal without the recovery link and request a new one.";
+      "This recovery link is invalid or expired. Please reopen the journal and request a new one.";
 
   } else {
 
@@ -1634,6 +1997,8 @@ $("loginForm").onsubmit = async event => {
     $("loginMessage").textContent = "";
 
     message("You are signed in.");
+
+    await loadEntries();
 
     $("adminPanel").scrollIntoView({
       behavior: "smooth"
@@ -1778,6 +2143,8 @@ $("resetForm").onsubmit = async event => {
       behavior: "smooth"
     });
 
+    await loadEntries();
+
   } catch (error) {
 
     $("resetMessage").textContent =
@@ -1810,23 +2177,38 @@ function updateSession(session) {
   } else {
 
     $("previewPanel").hidden = true;
+    $("scheduledPanel").hidden = true;
+
+    entries = entries.filter(
+      entry => !isScheduled(entry)
+    );
   }
 
   $("ownerLogin").textContent =
     isOwner ? "Manage Journal" : "Owner Login";
 
+  if (entriesLoaded) {
+    buildArchive();
+  }
+
   renderEntries();
+  renderScheduledEntries();
+}
+
+function editorHasContent() {
+
+  return Boolean(
+    $("entryTitle").value.trim() ||
+    $("entryBody").textContent.trim() ||
+    $("entryBody").querySelector("img")
+  );
 }
 
 $("logoutButton").onclick = async () => {
 
-  if (uploading) return;
+  if (uploading || saving) return;
 
-  if (
-    $("entryTitle").value.trim() ||
-    $("entryBody").textContent.trim() ||
-    $("entryBody").querySelector("img")
-  ) {
+  if (editorHasContent()) {
 
     if (!confirm(
       "Sign out and discard any unsaved changes?"
@@ -1837,7 +2219,7 @@ $("logoutButton").onclick = async () => {
 
   if (error) {
 
-    message(error.message);
+    editorMessage(error.message);
 
     return;
   }
@@ -1847,6 +2229,8 @@ $("logoutButton").onclick = async () => {
   updateSession(null);
 
   message("You have signed out.");
+
+  await loadEntries();
 };
 
 $("previewButton").onclick = () => {
@@ -1861,6 +2245,25 @@ $("previewButton").onclick = () => {
 
   $("previewBody").innerHTML =
     sanitizeHTML($("entryBody").innerHTML);
+
+  $("previewSchedule").textContent = "";
+
+  if ($("publicationMode").value === "schedule") {
+
+    try {
+
+      const publishAt = getPublicationTime();
+
+      $("previewSchedule").textContent =
+        "Scheduled publication: " +
+        formatPublication(publishAt);
+
+    } catch (error) {
+
+      $("previewSchedule").textContent =
+        error.message;
+    }
+  }
 
   $("previewPanel").hidden = false;
 
@@ -1882,9 +2285,16 @@ $("entryForm").onsubmit = async event => {
 
   event.preventDefault();
 
-  if (!isOwner || recoveryMode || uploading) {
+  if (
+    !isOwner ||
+    recoveryMode ||
+    uploading ||
+    saving
+  ) {
     return;
   }
+
+  editorMessage("");
 
   const html =
     sanitizeHTML($("entryBody").innerHTML);
@@ -1893,13 +2303,31 @@ $("entryForm").onsubmit = async event => {
 
   check.innerHTML = html;
 
+  let publishAt;
+
+  try {
+
+    publishAt = getPublicationTime();
+
+  } catch (error) {
+
+    editorMessage(error.message);
+
+    return;
+  }
+
+  const scheduled =
+    $("publicationMode").value === "schedule";
+
   const entry = {
 
     title: $("entryTitle").value.trim(),
 
     body: RICH_PREFIX + html,
 
-    entry_date: $("entryDate").value
+    entry_date: $("entryDate").value,
+
+    publish_at: publishAt
   };
 
   if (
@@ -1908,14 +2336,57 @@ $("entryForm").onsubmit = async event => {
      !check.querySelector("img"))
   ) {
 
-    message("Please enter a title and journal entry.");
+    editorMessage(
+      "Please enter a title and journal entry."
+    );
 
     return;
   }
 
+  if (scheduled) {
+
+    const confirmed = confirm(
+      "Schedule this entry for " +
+      formatPublication(publishAt) +
+      "?"
+    );
+
+    if (!confirmed) return;
+  }
+
+  if (
+    !scheduled &&
+    editingId &&
+    originalPublishAt &&
+    Date.parse(originalPublishAt) > Date.now()
+  ) {
+
+    if (!confirm(
+      "Publish this scheduled entry immediately?"
+    )) return;
+  }
+
+  if (
+    scheduled &&
+    editingId &&
+    originalPublishAt &&
+    Date.parse(originalPublishAt) <= Date.now()
+  ) {
+
+    if (!confirm(
+      "This entry is already published. Scheduling it again will hide it from the journal until the new publication time. Continue?"
+    )) return;
+  }
+
+  saving = true;
+
   $("publishButton").disabled = true;
+  $("logoutButton").disabled = true;
+  $("cancelEdit").disabled = true;
 
   try {
+
+    const wasEditing = Boolean(editingId);
 
     const result = editingId
       ? await db.from("gratitude")
@@ -1930,41 +2401,67 @@ $("entryForm").onsubmit = async event => {
 
     if (result.error) throw result.error;
 
-    message(
-      editingId
-        ? "Journal entry updated."
-        : "Journal entry published."
-    );
+    if (!scheduled) {
 
-    selectedMonth = entry.entry_date.slice(0, 7);
+      selectedMonth = entry.entry_date.slice(0, 7);
 
-    $("journalSearch").value = "";
+      $("journalSearch").value = "";
+    }
 
     resetEditor();
 
     await loadEntries();
 
+    if (scheduled) {
+
+      message(
+        "Journal entry scheduled for " +
+        formatPublication(publishAt) + "."
+      );
+
+      $("scheduledPanel").scrollIntoView({
+        behavior: "smooth"
+      });
+
+    } else {
+
+      message(
+        wasEditing
+          ? "Journal entry updated."
+          : "Journal entry published."
+      );
+
+      $("message").scrollIntoView({
+        behavior: "smooth"
+      });
+    }
+
   } catch (error) {
 
-    message(error.message);
+    editorMessage(error.message);
 
   } finally {
 
+    saving = false;
+
     $("publishButton").disabled = false;
+    $("logoutButton").disabled = false;
+    $("cancelEdit").disabled = false;
   }
 };
 
 function editEntry(entry) {
 
-  if (!isOwner || recoveryMode || uploading) {
+  if (
+    !isOwner ||
+    recoveryMode ||
+    uploading ||
+    saving
+  ) {
     return;
   }
 
-  if (
-    $("entryTitle").value.trim() ||
-    $("entryBody").textContent.trim() ||
-    $("entryBody").querySelector("img")
-  ) {
+  if (editorHasContent()) {
 
     if (!confirm(
       "Open this entry and discard any unsaved changes?"
@@ -1975,6 +2472,8 @@ function editEntry(entry) {
 
   editingId = entry.id;
 
+  originalPublishAt = entry.publish_at;
+
   $("entryDate").value = entry.entry_date;
 
   $("entryTitle").value = entry.title;
@@ -1983,12 +2482,29 @@ function editEntry(entry) {
     bodyHTML(entry.body);
 
   $("editorHeading").textContent =
-    "Edit Journal Entry";
+    isScheduled(entry)
+      ? "Edit Scheduled Entry"
+      : "Edit Journal Entry";
 
-  $("publishButton").textContent =
-    "Save Changes";
+  if (isScheduled(entry)) {
+
+    const p = easternDateTime(
+      new Date(entry.publish_at)
+    );
+
+    $("publicationMode").value = "schedule";
+
+    $("scheduleDate").value = p.date;
+    $("scheduleTime").value = p.time;
+
+  } else {
+
+    $("publicationMode").value = "now";
+  }
 
   $("cancelEdit").hidden = false;
+
+  updatePublicationControls();
 
   $("adminPanel").scrollIntoView({
     behavior: "smooth"
@@ -1997,7 +2513,7 @@ function editEntry(entry) {
 
 $("cancelEdit").onclick = () => {
 
-  if (uploading) return;
+  if (uploading || saving) return;
 
   if (confirm("Discard your unsaved changes?")) {
 
@@ -2007,7 +2523,12 @@ $("cancelEdit").onclick = () => {
 
 async function deleteEntry(id) {
 
-  if (!isOwner || recoveryMode || uploading) {
+  if (
+    !isOwner ||
+    recoveryMode ||
+    uploading ||
+    saving
+  ) {
     return;
   }
 
@@ -2051,12 +2572,25 @@ db.auth.onAuthStateChange((event, session) => {
 
     updateSession(session);
   }
+
+  if (
+    event === "SIGNED_IN" ||
+    event === "SIGNED_OUT" ||
+    event === "PASSWORD_RECOVERY"
+  ) {
+
+    setTimeout(() => {
+
+      loadEntries();
+
+    }, 0);
+  }
 });
 
 async function initialize() {
 
   $("year").textContent =
-    new Date().getFullYear();
+    easternParts(new Date()).year;
 
   resetEditor();
 
@@ -2098,6 +2632,26 @@ async function initialize() {
   }
 
   await loadEntries();
+
+  setInterval(() => {
+
+    if (!document.hidden && !saving && !uploading) {
+
+      loadEntries();
+    }
+
+  }, 60000);
+
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+
+      if (!document.hidden && !saving && !uploading) {
+
+        loadEntries();
+      }
+    }
+  );
 }
 
 initialize();
