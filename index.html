@@ -536,21 +536,28 @@ footer a { color: var(--accent); }
       </label>
 
       <select id="publicationMode">
+
         <option value="now">Publish Now</option>
+
         <option value="schedule">Schedule Publication</option>
+
+        <option value="backdate">Backdate Publication</option>
+
       </select>
 
       <div id="scheduleFields" hidden>
 
         <label for="scheduleDate">Publication Date</label>
+
         <input id="scheduleDate" type="date">
 
         <label for="scheduleTime">
           Publication Time (Eastern Time)
         </label>
+
         <input id="scheduleTime" type="time">
 
-        <p class="help">
+        <p id="scheduleHelp" class="help">
           Your entry will become publicly available
           at the selected date and time in New York,
           even when your computer is turned off.
@@ -598,6 +605,7 @@ footer a { color: var(--accent); }
   <article class="entry">
 
     <div id="previewDate" class="date"></div>
+
     <h2 id="previewTitle"></h2>
 
     <div id="previewBody" class="entry-body"></div>
@@ -689,6 +697,7 @@ const PHOTO_PREFIX =
   PHOTO_BUCKET + "/";
 
 const RICH_PREFIX = "JOURNAL_HTML_V1:";
+
 const TIME_ZONE = "America/New_York";
 
 const db = window.supabase.createClient(
@@ -721,8 +730,11 @@ try {
   visitorId = localStorage.getItem("gratitudeVisitorId");
 
   if (!visitorId) {
+
     visitorId = crypto.randomUUID();
+
     localStorage.setItem("gratitudeVisitorId", visitorId);
+
   }
 
   likedEntries = JSON.parse(
@@ -734,21 +746,27 @@ try {
 } catch {
 
   visitorId = visitorId || crypto.randomUUID();
+
   likedEntries = [];
 
 }
 
 function message(text) {
+
   $("message").textContent = text;
+
 }
 
 function editorMessage(text) {
+
   $("editorMessage").textContent = text;
+
 }
 
 function easternParts(date) {
 
   const parts = new Intl.DateTimeFormat("en-US", {
+
     timeZone: TIME_ZONE,
     year: "numeric",
     month: "2-digit",
@@ -757,11 +775,14 @@ function easternParts(date) {
     minute: "2-digit",
     second: "2-digit",
     hourCycle: "h23"
+
   }).formatToParts(date);
 
   return Object.fromEntries(
+
     parts.filter(p => p.type !== "literal")
          .map(p => [p.type, p.value])
+
   );
 
 }
@@ -786,11 +807,11 @@ function easternDateTime(date) {
 }
 
 /*
-  Use the actual publication timestamp to determine
-  the date displayed in the journal.
+  Determine the displayed journal date using
+  the publication timestamp in Eastern Time.
 
-  This applies to both existing and newly published entries.
-  All publication dates are calculated in Eastern Time.
+  This corrects the displayed dates for existing
+  entries as well as future and backdated entries.
 */
 
 function publicationDate(entry) {
@@ -806,24 +827,37 @@ function publicationDate(entry) {
 function easternToISO(date, time) {
 
   if (!date || !time) {
-    throw new Error("Please select a publication date and time.");
+
+    throw new Error(
+      "Please select a publication date and time."
+    );
+
   }
 
   const target = `${date}T${time}`;
+
   const base = Date.parse(target + ":00Z");
+
   const matches = [];
 
   if (!Number.isFinite(base)) {
-    throw new Error("Please choose a valid publication time.");
+
+    throw new Error(
+      "Please choose a valid publication time."
+    );
+
   }
 
   for (const offset of [4, 5]) {
 
     const candidate = new Date(base + offset * 3600000);
+
     const p = easternDateTime(candidate);
 
     if (`${p.date}T${p.time}` === target) {
+
       matches.push(candidate);
+
     }
 
   }
@@ -846,9 +880,11 @@ function formatDate(value) {
 
   return new Date(value + "T12:00:00")
     .toLocaleDateString("en-US", {
+
       month: "long",
       day: "numeric",
       year: "numeric"
+
     });
 
 }
@@ -857,8 +893,10 @@ function formatMonth(value) {
 
   return new Date(value + "-01T12:00:00")
     .toLocaleDateString("en-US", {
+
       month: "long",
       year: "numeric"
+
     });
 
 }
@@ -866,6 +904,7 @@ function formatMonth(value) {
 function formatPublication(value) {
 
   return new Date(value).toLocaleString("en-US", {
+
     timeZone: TIME_ZONE,
     month: "long",
     day: "numeric",
@@ -873,12 +912,15 @@ function formatPublication(value) {
     hour: "numeric",
     minute: "2-digit",
     timeZoneName: "short"
+
   });
 
 }
 
 function isScheduled(entry) {
+
   return Date.parse(entry.publish_at) > Date.now();
+
 }
 
 function safeLink(value) {
@@ -901,21 +943,26 @@ function safeLink(value) {
 function sanitizeHTML(html) {
 
   const template = document.createElement("template");
+
   template.innerHTML = html;
 
   const output = document.createElement("div");
 
   const allowed = new Set([
+
     "P", "DIV", "BR", "B", "STRONG", "I", "EM",
     "U", "UL", "OL", "LI", "BLOCKQUOTE", "A",
     "IMG", "FIGURE", "FIGCAPTION", "H2", "H3",
     "H4", "SPAN"
+
   ]);
 
   const blocked = new Set([
+
     "SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED",
     "SVG", "MATH", "TEMPLATE", "FORM", "INPUT",
     "BUTTON", "LINK", "META"
+
   ]);
 
   function clean(node, parent) {
@@ -945,7 +992,9 @@ function sanitizeHTML(html) {
 
     }
 
-    const element = document.createElement(tag.toLowerCase());
+    const element = document.createElement(
+      tag.toLowerCase()
+    );
 
     if (tag === "A") {
 
@@ -976,19 +1025,27 @@ function sanitizeHTML(html) {
     if (tag === "SPAN") {
 
       const weight = node.style.fontWeight;
+
       const italic = node.style.fontStyle;
+
       const decoration = node.style.textDecoration;
 
       if (weight === "bold" || Number(weight) >= 600) {
+
         element.style.fontWeight = "bold";
+
       }
 
       if (italic === "italic") {
+
         element.style.fontStyle = "italic";
+
       }
 
       if (decoration.includes("underline")) {
+
         element.style.textDecoration = "underline";
+
       }
 
     }
@@ -1023,7 +1080,9 @@ function bodyHTML(value) {
 
   if (body.startsWith(RICH_PREFIX)) {
 
-    return sanitizeHTML(body.slice(RICH_PREFIX.length));
+    return sanitizeHTML(
+      body.slice(RICH_PREFIX.length)
+    );
 
   }
 
@@ -1068,8 +1127,10 @@ function restoreSelection() {
 
   selection.removeAllRanges();
 
-  if (savedRange &&
-      $("entryBody").contains(savedRange.commonAncestorContainer)) {
+  if (
+    savedRange &&
+    $("entryBody").contains(savedRange.commonAncestorContainer)
+  ) {
 
     selection.addRange(savedRange);
 
@@ -1078,6 +1139,7 @@ function restoreSelection() {
     const range = document.createRange();
 
     range.selectNodeContents($("entryBody"));
+
     range.collapse(false);
 
     selection.addRange(range);
@@ -1093,7 +1155,9 @@ document.addEventListener(
 document.querySelectorAll(".toolbar button").forEach(button => {
 
   button.addEventListener("mousedown", event => {
+
     event.preventDefault();
+
   });
 
 });
@@ -1105,7 +1169,9 @@ document.querySelectorAll("[data-command]").forEach(button => {
     restoreSelection();
 
     document.execCommand(
-      button.dataset.command, false, null
+      button.dataset.command,
+      false,
+      null
     );
 
     rememberSelection();
@@ -1159,10 +1225,13 @@ $("addLink").onclick = () => {
     const a = document.createElement("a");
 
     a.href = href;
+
     a.textContent = href;
 
     document.execCommand(
-      "insertHTML", false, a.outerHTML
+      "insertHTML",
+      false,
+      a.outerHTML
     );
 
   } else {
@@ -1180,6 +1249,7 @@ $("showPhoto").onclick = () => {
   rememberSelection();
 
   $("photoPanel").hidden = false;
+
   $("photoMessage").textContent = "";
 
 };
@@ -1189,8 +1259,11 @@ $("cancelPhoto").onclick = () => {
   if (uploading) return;
 
   $("photoPanel").hidden = true;
+
   $("photoFile").value = "";
+
   $("photoAlt").value = "";
+
   $("photoCaption").value = "";
 
 };
@@ -1200,7 +1273,9 @@ $("uploadPhoto").onclick = async () => {
   if (!isOwner || uploading) return;
 
   const file = $("photoFile").files[0];
+
   const alt = $("photoAlt").value.trim();
+
   const caption = $("photoCaption").value.trim();
 
   const status = $("photoMessage");
@@ -1222,15 +1297,18 @@ $("uploadPhoto").onclick = async () => {
   }
 
   const extensions = {
+
     "image/jpeg": "jpg",
     "image/png": "png",
     "image/webp": "webp",
     "image/gif": "gif"
+
   };
 
   if (!extensions[file.type]) {
 
-    status.textContent = "Please choose a supported image format.";
+    status.textContent =
+      "Please choose a supported image format.";
 
     return;
 
@@ -1238,7 +1316,8 @@ $("uploadPhoto").onclick = async () => {
 
   if (file.size > 10 * 1024 * 1024) {
 
-    status.textContent = "The photograph exceeds 10 MB.";
+    status.textContent =
+      "The photograph exceeds 10 MB.";
 
     return;
 
@@ -1247,19 +1326,23 @@ $("uploadPhoto").onclick = async () => {
   uploading = true;
 
   $("uploadPhoto").disabled = true;
+
   $("publishButton").disabled = true;
 
   status.textContent = "Uploading photograph...";
 
   try {
 
-    const path = crypto.randomUUID() + "." + extensions[file.type];
+    const path =
+      crypto.randomUUID() + "." + extensions[file.type];
 
     const { error } = await db.storage
       .from(PHOTO_BUCKET)
       .upload(path, file, {
+
         contentType: file.type,
         upsert: false
+
       });
 
     if (error) throw error;
@@ -1269,16 +1352,19 @@ $("uploadPhoto").onclick = async () => {
       .getPublicUrl(path);
 
     const figure = document.createElement("figure");
+
     const img = document.createElement("img");
 
     img.src = data.publicUrl;
+
     img.alt = alt;
 
     figure.appendChild(img);
 
     if (caption) {
 
-      const figcaption = document.createElement("figcaption");
+      const figcaption =
+        document.createElement("figcaption");
 
       figcaption.textContent = caption;
 
@@ -1289,12 +1375,19 @@ $("uploadPhoto").onclick = async () => {
     restoreSelection();
 
     document.execCommand(
-      "insertHTML", false, figure.outerHTML + "<p><br></p>"
+
+      "insertHTML",
+      false,
+      figure.outerHTML + "<p><br></p>"
+
     );
 
     $("photoPanel").hidden = true;
+
     $("photoFile").value = "";
+
     $("photoAlt").value = "";
+
     $("photoCaption").value = "";
 
     editorMessage("Photograph added.");
@@ -1308,51 +1401,77 @@ $("uploadPhoto").onclick = async () => {
     uploading = false;
 
     $("uploadPhoto").disabled = false;
+
     $("publishButton").disabled = false;
 
   }
 
 };
 
+/*
+  Three publication modes:
+
+  now      - Publish immediately using today's date.
+  schedule - Publish automatically at a future date.
+  backdate - Publish immediately using a past date.
+*/
+
 function updatePublicationSettings() {
 
-  const scheduled = $("publicationMode").value === "schedule";
+  const mode = $("publicationMode").value;
 
-  $("scheduleFields").hidden = !scheduled;
+  const usesDate = mode !== "now";
 
-  $("publishButton").textContent = scheduled
-    ? (editingId ? "Save Scheduled Entry" : "Schedule Entry")
-    : (editingId ? "Save Changes" : "Publish Entry");
+  $("scheduleFields").hidden = !usesDate;
 
-  $("scheduleDate").required = scheduled;
-  $("scheduleTime").required = scheduled;
+  $("publishButton").textContent = mode === "schedule"
+
+    ? (editingId
+        ? "Save Scheduled Entry"
+        : "Schedule Entry")
+
+    : mode === "backdate"
+
+      ? (editingId
+          ? "Save Backdated Entry"
+          : "Publish Backdated Entry")
+
+      : (editingId
+          ? "Save Changes"
+          : "Publish Entry");
+
+  $("scheduleHelp").textContent = mode === "backdate"
+
+    ? "Your entry will be published immediately with the selected past date and time in New York."
+
+    : "Your entry will become publicly available at the selected date and time in New York, even when your computer is turned off.";
+
+  $("scheduleDate").required = usesDate;
+
+  $("scheduleTime").required = usesDate;
 
   syncEntryDate();
 
 }
 
-/*
-  Automatically synchronize the journal entry date
-  with the selected publication date.
-
-  Preserve the original publication date when editing
-  an entry that has already been published.
-*/
-
 function syncEntryDate() {
 
-  if ($("publicationMode").value === "schedule") {
+  if ($("publicationMode").value !== "now") {
 
     $("entryDate").value = $("scheduleDate").value;
 
   } else if (
+
     editingId &&
     originalPublishAt &&
     Date.parse(originalPublishAt) <= Date.now()
+
   ) {
 
     $("entryDate").value = publicationDate({
+
       publish_at: originalPublishAt
+
     });
 
   } else {
@@ -1363,7 +1482,35 @@ function syncEntryDate() {
 
 }
 
-$("publicationMode").onchange = updatePublicationSettings;
+$("publicationMode").onchange = () => {
+
+  const mode = $("publicationMode").value;
+
+  if (mode === "backdate") {
+
+    const past = easternDateTime(
+      new Date(Date.now() - 86400000)
+    );
+
+    $("scheduleDate").value = past.date;
+
+    $("scheduleTime").value = past.time;
+
+  } else if (mode === "schedule") {
+
+    const next = easternDateTime(
+      new Date(Date.now() + 3600000)
+    );
+
+    $("scheduleDate").value = next.date;
+
+    $("scheduleTime").value = next.time;
+
+  }
+
+  updatePublicationSettings();
+
+};
 
 $("scheduleDate").oninput = syncEntryDate;
 
@@ -1372,11 +1519,15 @@ $("scheduleTime").oninput = syncEntryDate;
 function resetEditor() {
 
   editingId = null;
+
   originalPublishAt = null;
+
   savedRange = null;
 
   $("entryDate").value = today();
+
   $("entryTitle").value = "";
+
   $("entryBody").innerHTML = "";
 
   $("editorHeading").textContent = "New Journal Entry";
@@ -1388,14 +1539,19 @@ function resetEditor() {
   );
 
   $("scheduleDate").value = next.date;
+
   $("scheduleTime").value = next.time;
 
   $("cancelEdit").hidden = true;
+
   $("previewPanel").hidden = true;
+
   $("photoPanel").hidden = true;
 
   $("photoFile").value = "";
+
   $("photoAlt").value = "";
+
   $("photoCaption").value = "";
 
   editorMessage("");
@@ -1407,7 +1563,10 @@ function resetEditor() {
 function getEntryValues() {
 
   const title = $("entryTitle").value.trim();
-  const html = sanitizeHTML($("entryBody").innerHTML);
+
+  const html = sanitizeHTML(
+    $("entryBody").innerHTML
+  );
 
   const temp = document.createElement("div");
 
@@ -1427,14 +1586,22 @@ function getEntryValues() {
 
   let publishAt;
 
-  if ($("publicationMode").value === "schedule") {
+  const mode = $("publicationMode").value;
+
+  if (mode === "schedule" || mode === "backdate") {
 
     publishAt = easternToISO(
+
       $("scheduleDate").value,
+
       $("scheduleTime").value
+
     );
 
-    if (Date.parse(publishAt) <= Date.now()) {
+    if (
+      mode === "schedule" &&
+      Date.parse(publishAt) <= Date.now()
+    ) {
 
       throw new Error(
         "Please select a future publication date and time."
@@ -1442,10 +1609,23 @@ function getEntryValues() {
 
     }
 
+    if (
+      mode === "backdate" &&
+      Date.parse(publishAt) > Date.now()
+    ) {
+
+      throw new Error(
+        "Please select a past publication date and time."
+      );
+
+    }
+
   } else if (
+
     editingId &&
     originalPublishAt &&
     Date.parse(originalPublishAt) <= Date.now()
+
   ) {
 
     publishAt = originalPublishAt;
@@ -1457,16 +1637,23 @@ function getEntryValues() {
   }
 
   const entryDate = publicationDate({
+
     publish_at: publishAt
+
   });
 
   $("entryDate").value = entryDate;
 
   return {
+
     title,
+
     entry_date: entryDate,
+
     body: RICH_PREFIX + html,
+
     publish_at: publishAt
+
   };
 
 }
@@ -1487,16 +1674,27 @@ $("previewButton").onclick = () => {
     $("previewBody").innerHTML = bodyHTML(entry.body);
 
     $("previewSchedule").textContent =
+
       isScheduled(entry)
+
         ? "Scheduled publication: " +
           formatPublication(entry.publish_at)
-        : "";
+
+        : $("publicationMode").value === "backdate"
+
+          ? "Backdated publication: " +
+            formatPublication(entry.publish_at)
+
+          : "";
 
     $("previewPanel").hidden = false;
+
     $("adminPanel").hidden = true;
 
     $("previewPanel").scrollIntoView({
+
       behavior: "smooth"
+
     });
 
   } catch (error) {
@@ -1510,10 +1708,13 @@ $("previewButton").onclick = () => {
 $("closePreview").onclick = () => {
 
   $("previewPanel").hidden = true;
+
   $("adminPanel").hidden = !isOwner;
 
   $("adminPanel").scrollIntoView({
+
     behavior: "smooth"
+
   });
 
 };
@@ -1535,6 +1736,10 @@ $("entryForm").onsubmit = async event => {
     editorMessage("Saving journal entry...");
 
     const wasEditing = Boolean(editingId);
+
+    const backdated =
+      $("publicationMode").value === "backdate";
+
     const scheduled = isScheduled(entry);
 
     let result;
@@ -1542,16 +1747,23 @@ $("entryForm").onsubmit = async event => {
     if (editingId) {
 
       result = await db.from("gratitude")
+
         .update(entry)
+
         .eq("id", editingId)
+
         .select("id")
+
         .single();
 
     } else {
 
       result = await db.from("gratitude")
+
         .insert(entry)
+
         .select("id")
+
         .single();
 
     }
@@ -1565,12 +1777,23 @@ $("entryForm").onsubmit = async event => {
     await loadEntries();
 
     editorMessage(
+
       scheduled
+
         ? "Entry scheduled for " +
           formatPublication(entry.publish_at) + "."
-        : wasEditing
-          ? "Your changes have been saved."
-          : "Your journal entry has been published."
+
+        : backdated
+
+          ? "Entry published with the date " +
+            formatDate(publicationDate(entry)) + "."
+
+          : wasEditing
+
+            ? "Your changes have been saved."
+
+            : "Your journal entry has been published."
+
     );
 
   } catch (error) {
@@ -1592,12 +1815,15 @@ function editEntry(entry) {
   if (!isOwner || saving || uploading) return;
 
   editingId = entry.id;
+
   originalPublishAt = entry.publish_at;
+
   savedRange = null;
 
   $("entryDate").value = publicationDate(entry);
 
   $("entryTitle").value = entry.title;
+
   $("entryBody").innerHTML = bodyHTML(entry.body);
 
   $("editorHeading").textContent = "Edit Journal Entry";
@@ -1609,7 +1835,9 @@ function editEntry(entry) {
     );
 
     $("publicationMode").value = "schedule";
+
     $("scheduleDate").value = p.date;
+
     $("scheduleTime").value = p.time;
 
   } else {
@@ -1621,13 +1849,17 @@ function editEntry(entry) {
     );
 
     $("scheduleDate").value = p.date;
+
     $("scheduleTime").value = p.time;
 
   }
 
   $("cancelEdit").hidden = false;
+
   $("previewPanel").hidden = true;
+
   $("adminPanel").hidden = false;
+
   $("photoPanel").hidden = true;
 
   editorMessage("");
@@ -1635,7 +1867,9 @@ function editEntry(entry) {
   updatePublicationSettings();
 
   $("adminPanel").scrollIntoView({
+
     behavior: "smooth"
+
   });
 
 }
@@ -1653,13 +1887,19 @@ async function deleteEntry(entry) {
   if (!isOwner || saving || uploading) return;
 
   if (!confirm(
+
     'Permanently delete "' + entry.title + '"?'
+
   )) return;
 
   const { error } = await db.from("gratitude")
+
     .delete()
+
     .eq("id", entry.id)
+
     .select("id")
+
     .single();
 
   if (error) {
@@ -1691,18 +1931,28 @@ async function addHeart(entry, button) {
   try {
 
     const { data, error } = await db.rpc(
+
       "add_gratitude_heart",
+
       {
+
         p_entry_id: entry.id,
+
         p_visitor_id: visitorId
+
       }
+
     );
 
     if (error) throw error;
 
     if (data === null) {
 
-      throw new Error("This entry is not currently available.");
+      throw new Error(
+
+        "This entry is not currently available."
+
+      );
 
     }
 
@@ -1713,8 +1963,11 @@ async function addHeart(entry, button) {
     try {
 
       localStorage.setItem(
+
         "gratitudeLiked",
+
         JSON.stringify(likedEntries)
+
       );
 
     } catch {}
@@ -1722,6 +1975,7 @@ async function addHeart(entry, button) {
     button.textContent = "♥ " + entry.hearts;
 
     button.setAttribute("aria-label", "Heart given");
+
     button.setAttribute("aria-pressed", "true");
 
   } catch (error) {
@@ -1745,6 +1999,7 @@ function makeEntry(entry, scheduled = false) {
     const badge = document.createElement("div");
 
     badge.className = "scheduled-label";
+
     badge.textContent = "Scheduled";
 
     article.appendChild(badge);
@@ -1754,7 +2009,10 @@ function makeEntry(entry, scheduled = false) {
     publication.className = "scheduled-date";
 
     publication.textContent =
-      "Publication: " + formatPublication(entry.publish_at);
+
+      "Publication: " +
+
+      formatPublication(entry.publish_at);
 
     article.appendChild(publication);
 
@@ -1764,12 +2022,9 @@ function makeEntry(entry, scheduled = false) {
 
   date.className = "date";
 
-  /*
-    Display the actual publication date rather than
-    the date the journal entry was created.
-  */
-
-  date.textContent = formatDate(publicationDate(entry));
+  date.textContent = formatDate(
+    publicationDate(entry)
+  );
 
   const title = document.createElement("h2");
 
@@ -1778,6 +2033,7 @@ function makeEntry(entry, scheduled = false) {
   const body = document.createElement("div");
 
   body.className = "entry-body";
+
   body.innerHTML = bodyHTML(entry.body);
 
   article.append(date, title, body);
@@ -1787,18 +2043,23 @@ function makeEntry(entry, scheduled = false) {
     const heart = document.createElement("button");
 
     heart.type = "button";
+
     heart.className = "heart";
 
     const liked = likedEntries.includes(entry.id);
 
     heart.textContent =
+
       (liked ? "♥ " : "♡ ") + (entry.hearts || 0);
 
     heart.disabled = liked;
 
     heart.setAttribute(
+
       "aria-label",
+
       liked ? "Heart given" : "Give this entry a heart"
+
     );
 
     heart.setAttribute("aria-pressed", String(liked));
@@ -1818,6 +2079,7 @@ function makeEntry(entry, scheduled = false) {
     const edit = document.createElement("button");
 
     edit.type = "button";
+
     edit.textContent = "Edit";
 
     edit.onclick = () => editEntry(entry);
@@ -1825,6 +2087,7 @@ function makeEntry(entry, scheduled = false) {
     const remove = document.createElement("button");
 
     remove.type = "button";
+
     remove.textContent = "Delete";
 
     remove.onclick = () => deleteEntry(entry);
@@ -1842,13 +2105,19 @@ function makeEntry(entry, scheduled = false) {
 function renderEntries() {
 
   const published = entries.filter(
+
     entry => !isScheduled(entry)
+
   );
 
   const scheduled = entries
+
     .filter(isScheduled)
+
     .sort((a, b) =>
+
       Date.parse(a.publish_at) - Date.parse(b.publish_at)
+
     );
 
   $("scheduledPanel").hidden = !isOwner;
@@ -1860,6 +2129,7 @@ function renderEntries() {
     if (!scheduled.length) {
 
       $("scheduledEntries").textContent =
+
         "No scheduled journal entries.";
 
     } else {
@@ -1867,7 +2137,9 @@ function renderEntries() {
       scheduled.forEach(entry => {
 
         $("scheduledEntries").appendChild(
+
           makeEntry(entry, true)
+
         );
 
       });
@@ -1877,12 +2149,14 @@ function renderEntries() {
   }
 
   /*
-    Build the monthly archive using the actual
-    Eastern Time publication month for each entry.
+    Monthly archives use the publication date
+    rather than the date an entry was created.
   */
 
   const months = new Set([
+
     today().slice(0, 7)
+
   ]);
 
   published.forEach(entry => {
@@ -1893,7 +2167,10 @@ function renderEntries() {
 
   });
 
-  if (selectedMonth !== "all" && !months.has(selectedMonth)) {
+  if (
+    selectedMonth !== "all" &&
+    !months.has(selectedMonth)
+  ) {
 
     selectedMonth = today().slice(0, 7);
 
@@ -1906,6 +2183,7 @@ function renderEntries() {
   const all = document.createElement("option");
 
   all.value = "all";
+
   all.textContent = "All Journal Entries";
 
   select.appendChild(all);
@@ -1915,6 +2193,7 @@ function renderEntries() {
     const option = document.createElement("option");
 
     option.value = month;
+
     option.textContent = formatMonth(month);
 
     select.appendChild(option);
@@ -1923,37 +2202,49 @@ function renderEntries() {
 
   select.value = selectedMonth;
 
-  const query = $("journalSearch").value.trim().toLowerCase();
+  const query =
+    $("journalSearch").value.trim().toLowerCase();
 
   const visible = published.filter(entry => {
 
     if (query) {
 
       return (
+
         entry.title + " " + bodyText(entry.body)
+
       ).toLowerCase().includes(query);
 
     }
 
     return selectedMonth === "all" ||
+
       publicationDate(entry).startsWith(selectedMonth);
 
   });
 
   $("archivePanel").hidden = false;
+
   $("searchPanel").hidden = false;
+
   $("archiveCount").hidden = false;
 
   $("archiveCount").textContent =
+
     visible.length +
-    (visible.length === 1 ? " journal entry" : " journal entries");
+
+    (visible.length === 1
+      ? " journal entry"
+      : " journal entries");
 
   $("entries").replaceChildren();
 
   if (!visible.length) {
 
     $("entries").textContent = query
+
       ? "No journal entries match your search."
+
       : "No journal entries for this period.";
 
     return;
@@ -1983,36 +2274,49 @@ $("journalSearch").oninput = renderEntries;
 async function loadEntries() {
 
   const version = ++loadVersion;
+
   const collected = [];
+
   const ownerAtStart = isOwner;
 
   try {
 
     for (let start = 0; ; start += 500) {
 
-      /*
-        Sort journal entries by their actual
-        publication timestamps.
-      */
-
       let query = db.from("gratitude")
+
         .select("*")
+
         .order("publish_at", {
+
           ascending: false,
+
           nullsFirst: false
+
         })
+
         .order("created_at", {
+
           ascending: false
+
         })
+
         .order("id", {
+
           ascending: false
+
         })
+
         .range(start, start + 499);
 
       if (!ownerAtStart) {
 
         query = query.lte(
-          "publish_at", new Date().toISOString()
+
+          "publish_at",
+
+          new Date().toISOString()
+
         );
 
       }
@@ -2040,7 +2344,9 @@ async function loadEntries() {
     if (version !== loadVersion) return;
 
     message(
+
       "Unable to load journal entries: " + error.message
+
     );
 
   }
@@ -2051,15 +2357,20 @@ function applySession(session) {
 
   const wasOwner = isOwner;
 
-  isOwner = session?.user?.id === OWNER_ID && !recoveryMode;
+  isOwner =
+
+    session?.user?.id === OWNER_ID && !recoveryMode;
 
   $("adminPanel").hidden = !isOwner;
+
   $("scheduledPanel").hidden = !isOwner;
+
   $("ownerLogin").hidden = isOwner || recoveryMode;
 
   if (isOwner) {
 
     $("loginPanel").hidden = true;
+
     $("resetPanel").hidden = true;
 
     if (!wasOwner) resetEditor();
@@ -2071,7 +2382,9 @@ function applySession(session) {
     $("scheduledEntries").replaceChildren();
 
     entries = entries.filter(
+
       entry => !isScheduled(entry)
+
     );
 
     if (wasOwner) {
@@ -2089,6 +2402,7 @@ function applySession(session) {
   if (recoveryMode) {
 
     $("resetPanel").hidden = false;
+
     $("loginPanel").hidden = true;
 
   }
@@ -2099,7 +2413,15 @@ $("ownerLogin").onclick = () => {
 
   if (window.self !== window.top) {
 
-    window.open(SITE_URL + "?owner=1", "_blank", "noopener");
+    window.open(
+
+      SITE_URL + "?owner=1",
+
+      "_blank",
+
+      "noopener"
+
+    );
 
     return;
 
@@ -2108,7 +2430,9 @@ $("ownerLogin").onclick = () => {
   $("loginPanel").hidden = false;
 
   $("loginPanel").scrollIntoView({
+
     behavior: "smooth"
+
   });
 
 };
@@ -2126,8 +2450,11 @@ $("loginForm").onsubmit = async event => {
   try {
 
     const { data, error } = await db.auth.signInWithPassword({
+
       email: $("email").value.trim(),
+
       password: $("password").value
+
     });
 
     if (error) throw error;
@@ -2137,12 +2464,15 @@ $("loginForm").onsubmit = async event => {
       await db.auth.signOut();
 
       throw new Error(
+
         "This account is not authorized to manage the journal."
+
       );
 
     }
 
     $("password").value = "";
+
     $("loginMessage").textContent = "";
 
     applySession(data.session);
@@ -2150,7 +2480,9 @@ $("loginForm").onsubmit = async event => {
     await loadEntries();
 
     $("adminPanel").scrollIntoView({
+
       behavior: "smooth"
+
     });
 
   } catch (error) {
@@ -2172,6 +2504,7 @@ $("forgotPassword").onclick = async () => {
   if (!email) {
 
     $("loginMessage").textContent =
+
       "Please enter your email address first.";
 
     return;
@@ -2179,12 +2512,17 @@ $("forgotPassword").onclick = async () => {
   }
 
   const { error } = await db.auth.resetPasswordForEmail(
+
     email,
+
     { redirectTo: SITE_URL }
+
   );
 
   $("loginMessage").textContent = error
+
     ? error.message
+
     : "Check your email for the password reset link.";
 
 };
@@ -2194,11 +2532,13 @@ $("resetForm").onsubmit = async event => {
   event.preventDefault();
 
   const password = $("newPassword").value;
+
   const confirmPassword = $("confirmPassword").value;
 
   if (password !== confirmPassword) {
 
     $("resetMessage").textContent =
+
       "The passwords do not match.";
 
     return;
@@ -2206,7 +2546,9 @@ $("resetForm").onsubmit = async event => {
   }
 
   const { error } = await db.auth.updateUser({
+
     password
+
   });
 
   if (error) {
@@ -2224,10 +2566,13 @@ $("resetForm").onsubmit = async event => {
   history.replaceState(null, "", location.pathname);
 
   $("resetPanel").hidden = true;
+
   $("loginPanel").hidden = false;
+
   $("ownerLogin").hidden = false;
 
   $("loginMessage").textContent =
+
     "Your password has been updated. Please sign in.";
 
 };
@@ -2251,14 +2596,19 @@ $("logoutButton").onclick = async () => {
   resetEditor();
 
   $("adminPanel").hidden = true;
+
   $("scheduledPanel").hidden = true;
+
   $("loginPanel").hidden = true;
 
   await loadEntries();
 
   window.scrollTo({
+
     top: 0,
+
     behavior: "smooth"
+
   });
 
 };
@@ -2284,6 +2634,7 @@ db.auth.onAuthStateChange((event, session) => {
 async function initialize() {
 
   $("year").textContent =
+
     easternParts(new Date()).year;
 
   resetEditor();
@@ -2295,15 +2646,21 @@ async function initialize() {
   applySession(data?.session || null);
 
   if (
+
     !isOwner &&
+
     !recoveryMode &&
+
     new URLSearchParams(location.search).get("owner") === "1"
+
   ) {
 
     $("loginPanel").hidden = false;
 
     $("loginPanel").scrollIntoView({
+
       behavior: "smooth"
+
     });
 
   }
