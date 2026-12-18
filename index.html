@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="The personal journal of Victor Lee Walker. Cultivating gratitude. Practicing kindness. Becoming more human.">
 <title>The Art of Being Kind and Grateful | Victor Lee Walker</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
@@ -387,9 +388,11 @@ footer a { color: var(--accent); }
    aria-live="polite"></p>
 
 <section id="loginPanel" class="panel" hidden>
+
   <h2>Owner Login</h2>
 
   <form id="loginForm">
+
     <label for="email">Email address</label>
     <input id="email" type="email"
            autocomplete="username" required>
@@ -407,13 +410,17 @@ footer a { color: var(--accent); }
 
     <p id="loginMessage" class="status"
        role="status"></p>
+
   </form>
+
 </section>
 
 <section id="resetPanel" class="panel" hidden>
+
   <h2>Reset Your Password</h2>
 
   <form id="resetForm">
+
     <label for="newPassword">New Password</label>
     <input id="newPassword" type="password"
            autocomplete="new-password"
@@ -425,9 +432,12 @@ footer a { color: var(--accent); }
            minlength="8" required>
 
     <button type="submit">Save New Password</button>
+
     <p id="resetMessage" class="status"
        role="status"></p>
+
   </form>
+
 </section>
 
 <section id="adminPanel" class="panel" hidden>
@@ -437,7 +447,7 @@ footer a { color: var(--accent); }
   <form id="entryForm">
 
     <label for="entryDate">Journal Entry Date</label>
-    <input id="entryDate" type="date" required>
+    <input id="entryDate" type="date" readonly>
 
     <label for="entryTitle">Title</label>
     <input id="entryTitle" type="text" required>
@@ -586,9 +596,12 @@ footer a { color: var(--accent); }
   <p id="previewSchedule" class="scheduled-date"></p>
 
   <article class="entry">
+
     <div id="previewDate" class="date"></div>
     <h2 id="previewTitle"></h2>
+
     <div id="previewBody" class="entry-body"></div>
+
   </article>
 
   <button id="closePreview" type="button">
@@ -704,6 +717,7 @@ let visitorId;
 let likedEntries = [];
 
 try {
+
   visitorId = localStorage.getItem("gratitudeVisitorId");
 
   if (!visitorId) {
@@ -718,8 +732,10 @@ try {
   if (!Array.isArray(likedEntries)) likedEntries = [];
 
 } catch {
+
   visitorId = visitorId || crypto.randomUUID();
   likedEntries = [];
+
 }
 
 function message(text) {
@@ -731,6 +747,7 @@ function editorMessage(text) {
 }
 
 function easternParts(date) {
+
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: TIME_ZONE,
     year: "numeric",
@@ -746,23 +763,48 @@ function easternParts(date) {
     parts.filter(p => p.type !== "literal")
          .map(p => [p.type, p.value])
   );
+
 }
 
 function today() {
+
   const p = easternParts(new Date());
+
   return `${p.year}-${p.month}-${p.day}`;
+
 }
 
 function easternDateTime(date) {
+
   const p = easternParts(date);
 
   return {
     date: `${p.year}-${p.month}-${p.day}`,
     time: `${p.hour}:${p.minute}`
   };
+
+}
+
+/*
+  Use the actual publication timestamp to determine
+  the date displayed in the journal.
+
+  This applies to both existing and newly published entries.
+  All publication dates are calculated in Eastern Time.
+*/
+
+function publicationDate(entry) {
+
+  const timestamp = Date.parse(entry.publish_at);
+
+  return Number.isFinite(timestamp)
+    ? easternDateTime(new Date(timestamp)).date
+    : (entry.entry_date || "");
+
 }
 
 function easternToISO(date, time) {
+
   if (!date || !time) {
     throw new Error("Please select a publication date and time.");
   }
@@ -776,24 +818,30 @@ function easternToISO(date, time) {
   }
 
   for (const offset of [4, 5]) {
+
     const candidate = new Date(base + offset * 3600000);
     const p = easternDateTime(candidate);
 
     if (`${p.date}T${p.time}` === target) {
       matches.push(candidate);
     }
+
   }
 
   if (matches.length !== 1) {
+
     throw new Error(
       "Please choose another time because of the daylight saving time change."
     );
+
   }
 
   return matches[0].toISOString();
+
 }
 
 function formatDate(value) {
+
   if (!value) return "";
 
   return new Date(value + "T12:00:00")
@@ -802,17 +850,21 @@ function formatDate(value) {
       day: "numeric",
       year: "numeric"
     });
+
 }
 
 function formatMonth(value) {
+
   return new Date(value + "-01T12:00:00")
     .toLocaleDateString("en-US", {
       month: "long",
       year: "numeric"
     });
+
 }
 
 function formatPublication(value) {
+
   return new Date(value).toLocaleString("en-US", {
     timeZone: TIME_ZONE,
     month: "long",
@@ -822,6 +874,7 @@ function formatPublication(value) {
     minute: "2-digit",
     timeZoneName: "short"
   });
+
 }
 
 function isScheduled(entry) {
@@ -829,18 +882,24 @@ function isScheduled(entry) {
 }
 
 function safeLink(value) {
+
   try {
+
     const url = new URL(value);
 
     return ["https:", "http:"].includes(url.protocol)
       ? url.href : null;
 
   } catch {
+
     return null;
+
   }
+
 }
 
 function sanitizeHTML(html) {
+
   const template = document.createElement("template");
   template.innerHTML = html;
 
@@ -862,10 +921,13 @@ function sanitizeHTML(html) {
   function clean(node, parent) {
 
     if (node.nodeType === Node.TEXT_NODE) {
+
       parent.appendChild(
         document.createTextNode(node.textContent)
       );
+
       return;
+
     }
 
     if (node.nodeType !== Node.ELEMENT_NODE) return;
@@ -875,24 +937,32 @@ function sanitizeHTML(html) {
     if (blocked.has(tag)) return;
 
     if (!allowed.has(tag)) {
+
       Array.from(node.childNodes)
         .forEach(child => clean(child, parent));
+
       return;
+
     }
 
     const element = document.createElement(tag.toLowerCase());
 
     if (tag === "A") {
+
       const href = safeLink(node.getAttribute("href"));
 
       if (href) {
+
         element.href = href;
         element.target = "_blank";
         element.rel = "noopener noreferrer";
+
       }
+
     }
 
     if (tag === "IMG") {
+
       const src = node.getAttribute("src") || "";
 
       if (!src.startsWith(PHOTO_PREFIX)) return;
@@ -900,9 +970,11 @@ function sanitizeHTML(html) {
       element.src = src;
       element.alt = node.getAttribute("alt") || "";
       element.loading = "lazy";
+
     }
 
     if (tag === "SPAN") {
+
       const weight = node.style.fontWeight;
       const italic = node.style.fontStyle;
       const decoration = node.style.textDecoration;
@@ -918,46 +990,62 @@ function sanitizeHTML(html) {
       if (decoration.includes("underline")) {
         element.style.textDecoration = "underline";
       }
+
     }
 
     Array.from(node.childNodes)
       .forEach(child => clean(child, element));
 
     parent.appendChild(element);
+
   }
 
   Array.from(template.content.childNodes)
     .forEach(node => clean(node, output));
 
   return output.innerHTML;
+
 }
 
 function escapeHTML(value) {
+
   const div = document.createElement("div");
+
   div.textContent = value || "";
+
   return div.innerHTML;
+
 }
 
 function bodyHTML(value) {
+
   const body = value || "";
 
   if (body.startsWith(RICH_PREFIX)) {
+
     return sanitizeHTML(body.slice(RICH_PREFIX.length));
+
   }
 
   return escapeHTML(body)
     .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
     .replace(/\*([^*\n]+)\*/g, "<em>$1</em>")
     .replace(/\n/g, "<br>");
+
 }
 
 function bodyText(value) {
+
   const div = document.createElement("div");
+
   div.innerHTML = bodyHTML(value);
+
   return div.textContent || "";
+
 }
 
 function rememberSelection() {
+
   const selection = window.getSelection();
 
   if (!selection || !selection.rangeCount) return;
@@ -965,56 +1053,85 @@ function rememberSelection() {
   const range = selection.getRangeAt(0);
 
   if ($("entryBody").contains(range.commonAncestorContainer)) {
+
     savedRange = range.cloneRange();
+
   }
+
 }
 
 function restoreSelection() {
+
   $("entryBody").focus();
 
   const selection = window.getSelection();
+
   selection.removeAllRanges();
 
   if (savedRange &&
       $("entryBody").contains(savedRange.commonAncestorContainer)) {
+
     selection.addRange(savedRange);
+
   } else {
+
     const range = document.createRange();
+
     range.selectNodeContents($("entryBody"));
     range.collapse(false);
+
     selection.addRange(range);
+
   }
+
 }
 
-document.addEventListener("selectionchange", rememberSelection);
+document.addEventListener(
+  "selectionchange", rememberSelection
+);
 
 document.querySelectorAll(".toolbar button").forEach(button => {
+
   button.addEventListener("mousedown", event => {
     event.preventDefault();
   });
+
 });
 
 document.querySelectorAll("[data-command]").forEach(button => {
+
   button.addEventListener("click", () => {
+
     restoreSelection();
-    document.execCommand(button.dataset.command, false, null);
+
+    document.execCommand(
+      button.dataset.command, false, null
+    );
+
     rememberSelection();
+
   });
+
 });
 
 $("entryBody").addEventListener("paste", event => {
+
   event.preventDefault();
 
   const text = event.clipboardData.getData("text/plain");
 
   document.execCommand("insertText", false, text);
+
 });
 
 $("entryBody").addEventListener("drop", event => {
+
   event.preventDefault();
+
 });
 
 $("addLink").onclick = () => {
+
   rememberSelection();
 
   const value = prompt("Enter the website address:");
@@ -1024,8 +1141,13 @@ $("addLink").onclick = () => {
   const href = safeLink(value);
 
   if (!href) {
-    alert("Please enter a valid website address beginning with https:// or http://.");
+
+    alert(
+      "Please enter a valid website address beginning with https:// or http://."
+    );
+
     return;
+
   }
 
   restoreSelection();
@@ -1033,33 +1155,48 @@ $("addLink").onclick = () => {
   const selection = window.getSelection();
 
   if (selection.isCollapsed) {
+
     const a = document.createElement("a");
+
     a.href = href;
     a.textContent = href;
-    document.execCommand("insertHTML", false, a.outerHTML);
+
+    document.execCommand(
+      "insertHTML", false, a.outerHTML
+    );
+
   } else {
+
     document.execCommand("createLink", false, href);
+
   }
 
   rememberSelection();
+
 };
 
 $("showPhoto").onclick = () => {
+
   rememberSelection();
+
   $("photoPanel").hidden = false;
   $("photoMessage").textContent = "";
+
 };
 
 $("cancelPhoto").onclick = () => {
+
   if (uploading) return;
 
   $("photoPanel").hidden = true;
   $("photoFile").value = "";
   $("photoAlt").value = "";
   $("photoCaption").value = "";
+
 };
 
 $("uploadPhoto").onclick = async () => {
+
   if (!isOwner || uploading) return;
 
   const file = $("photoFile").files[0];
@@ -1069,13 +1206,19 @@ $("uploadPhoto").onclick = async () => {
   const status = $("photoMessage");
 
   if (!file) {
+
     status.textContent = "Please choose a photograph.";
+
     return;
+
   }
 
   if (!alt) {
+
     status.textContent = "Please describe the photograph.";
+
     return;
+
   }
 
   const extensions = {
@@ -1086,21 +1229,30 @@ $("uploadPhoto").onclick = async () => {
   };
 
   if (!extensions[file.type]) {
+
     status.textContent = "Please choose a supported image format.";
+
     return;
+
   }
 
   if (file.size > 10 * 1024 * 1024) {
+
     status.textContent = "The photograph exceeds 10 MB.";
+
     return;
+
   }
 
   uploading = true;
+
   $("uploadPhoto").disabled = true;
   $("publishButton").disabled = true;
+
   status.textContent = "Uploading photograph...";
 
   try {
+
     const path = crypto.randomUUID() + "." + extensions[file.type];
 
     const { error } = await db.storage
@@ -1121,12 +1273,17 @@ $("uploadPhoto").onclick = async () => {
 
     img.src = data.publicUrl;
     img.alt = alt;
+
     figure.appendChild(img);
 
     if (caption) {
+
       const figcaption = document.createElement("figcaption");
+
       figcaption.textContent = caption;
+
       figure.appendChild(figcaption);
+
     }
 
     restoreSelection();
@@ -1143,15 +1300,22 @@ $("uploadPhoto").onclick = async () => {
     editorMessage("Photograph added.");
 
   } catch (error) {
+
     status.textContent = error.message;
+
   } finally {
+
     uploading = false;
+
     $("uploadPhoto").disabled = false;
     $("publishButton").disabled = false;
+
   }
+
 };
 
 function updatePublicationSettings() {
+
   const scheduled = $("publicationMode").value === "schedule";
 
   $("scheduleFields").hidden = !scheduled;
@@ -1162,11 +1326,51 @@ function updatePublicationSettings() {
 
   $("scheduleDate").required = scheduled;
   $("scheduleTime").required = scheduled;
+
+  syncEntryDate();
+
+}
+
+/*
+  Automatically synchronize the journal entry date
+  with the selected publication date.
+
+  Preserve the original publication date when editing
+  an entry that has already been published.
+*/
+
+function syncEntryDate() {
+
+  if ($("publicationMode").value === "schedule") {
+
+    $("entryDate").value = $("scheduleDate").value;
+
+  } else if (
+    editingId &&
+    originalPublishAt &&
+    Date.parse(originalPublishAt) <= Date.now()
+  ) {
+
+    $("entryDate").value = publicationDate({
+      publish_at: originalPublishAt
+    });
+
+  } else {
+
+    $("entryDate").value = today();
+
+  }
+
 }
 
 $("publicationMode").onchange = updatePublicationSettings;
 
+$("scheduleDate").oninput = syncEntryDate;
+
+$("scheduleTime").oninput = syncEntryDate;
+
 function resetEditor() {
+
   editingId = null;
   originalPublishAt = null;
   savedRange = null;
@@ -1174,6 +1378,7 @@ function resetEditor() {
   $("entryDate").value = today();
   $("entryTitle").value = "";
   $("entryBody").innerHTML = "";
+
   $("editorHeading").textContent = "New Journal Entry";
 
   $("publicationMode").value = "now";
@@ -1194,35 +1399,47 @@ function resetEditor() {
   $("photoCaption").value = "";
 
   editorMessage("");
+
   updatePublicationSettings();
+
 }
 
 function getEntryValues() {
+
   const title = $("entryTitle").value.trim();
-  const entryDate = $("entryDate").value;
   const html = sanitizeHTML($("entryBody").innerHTML);
 
   const temp = document.createElement("div");
+
   temp.innerHTML = html;
 
-  if (!title || !entryDate) {
-    throw new Error("Please enter a title and journal entry date.");
+  if (!title) {
+
+    throw new Error("Please enter a title.");
+
   }
 
   if (!temp.textContent.trim() && !temp.querySelector("img")) {
+
     throw new Error("Please write your journal entry.");
+
   }
 
   let publishAt;
 
   if ($("publicationMode").value === "schedule") {
+
     publishAt = easternToISO(
       $("scheduleDate").value,
       $("scheduleTime").value
     );
 
     if (Date.parse(publishAt) <= Date.now()) {
-      throw new Error("Please select a future publication date and time.");
+
+      throw new Error(
+        "Please select a future publication date and time."
+      );
+
     }
 
   } else if (
@@ -1230,10 +1447,20 @@ function getEntryValues() {
     originalPublishAt &&
     Date.parse(originalPublishAt) <= Date.now()
   ) {
+
     publishAt = originalPublishAt;
+
   } else {
+
     publishAt = new Date().toISOString();
+
   }
+
+  const entryDate = publicationDate({
+    publish_at: publishAt
+  });
+
+  $("entryDate").value = entryDate;
 
   return {
     title,
@@ -1241,16 +1468,22 @@ function getEntryValues() {
     body: RICH_PREFIX + html,
     publish_at: publishAt
   };
+
 }
 
 $("previewButton").onclick = () => {
+
   if (uploading || saving) return;
 
   try {
+
     const entry = getEntryValues();
 
     $("previewTitle").textContent = entry.title;
-    $("previewDate").textContent = formatDate(entry.entry_date);
+
+    $("previewDate").textContent =
+      formatDate(publicationDate(entry));
+
     $("previewBody").innerHTML = bodyHTML(entry.body);
 
     $("previewSchedule").textContent =
@@ -1262,29 +1495,41 @@ $("previewButton").onclick = () => {
     $("previewPanel").hidden = false;
     $("adminPanel").hidden = true;
 
-    $("previewPanel").scrollIntoView({ behavior: "smooth" });
+    $("previewPanel").scrollIntoView({
+      behavior: "smooth"
+    });
 
   } catch (error) {
+
     editorMessage(error.message);
+
   }
+
 };
 
 $("closePreview").onclick = () => {
+
   $("previewPanel").hidden = true;
   $("adminPanel").hidden = !isOwner;
 
-  $("adminPanel").scrollIntoView({ behavior: "smooth" });
+  $("adminPanel").scrollIntoView({
+    behavior: "smooth"
+  });
+
 };
 
 $("entryForm").onsubmit = async event => {
+
   event.preventDefault();
 
   if (!isOwner || saving || uploading) return;
 
   try {
+
     const entry = getEntryValues();
 
     saving = true;
+
     $("publishButton").disabled = true;
 
     editorMessage("Saving journal entry...");
@@ -1295,21 +1540,25 @@ $("entryForm").onsubmit = async event => {
     let result;
 
     if (editingId) {
+
       result = await db.from("gratitude")
         .update(entry)
         .eq("id", editingId)
         .select("id")
         .single();
+
     } else {
+
       result = await db.from("gratitude")
         .insert(entry)
         .select("id")
         .single();
+
     }
 
     if (result.error) throw result.error;
 
-    selectedMonth = entry.entry_date.slice(0, 7);
+    selectedMonth = publicationDate(entry).slice(0, 7);
 
     resetEditor();
 
@@ -1325,33 +1574,46 @@ $("entryForm").onsubmit = async event => {
     );
 
   } catch (error) {
+
     editorMessage(error.message);
+
   } finally {
+
     saving = false;
+
     $("publishButton").disabled = false;
+
   }
+
 };
 
 function editEntry(entry) {
+
   if (!isOwner || saving || uploading) return;
 
   editingId = entry.id;
   originalPublishAt = entry.publish_at;
   savedRange = null;
 
-  $("entryDate").value = entry.entry_date;
+  $("entryDate").value = publicationDate(entry);
+
   $("entryTitle").value = entry.title;
   $("entryBody").innerHTML = bodyHTML(entry.body);
 
   $("editorHeading").textContent = "Edit Journal Entry";
 
   if (isScheduled(entry)) {
-    const p = easternDateTime(new Date(entry.publish_at));
+
+    const p = easternDateTime(
+      new Date(entry.publish_at)
+    );
 
     $("publicationMode").value = "schedule";
     $("scheduleDate").value = p.date;
     $("scheduleTime").value = p.time;
+
   } else {
+
     $("publicationMode").value = "now";
 
     const p = easternDateTime(
@@ -1360,6 +1622,7 @@ function editEntry(entry) {
 
     $("scheduleDate").value = p.date;
     $("scheduleTime").value = p.time;
+
   }
 
   $("cancelEdit").hidden = false;
@@ -1368,17 +1631,25 @@ function editEntry(entry) {
   $("photoPanel").hidden = true;
 
   editorMessage("");
+
   updatePublicationSettings();
 
-  $("adminPanel").scrollIntoView({ behavior: "smooth" });
+  $("adminPanel").scrollIntoView({
+    behavior: "smooth"
+  });
+
 }
 
 $("cancelEdit").onclick = () => {
+
   if (saving || uploading) return;
+
   resetEditor();
+
 };
 
 async function deleteEntry(entry) {
+
   if (!isOwner || saving || uploading) return;
 
   if (!confirm(
@@ -1392,24 +1663,33 @@ async function deleteEntry(entry) {
     .single();
 
   if (error) {
+
     message(error.message);
+
     return;
+
   }
 
   if (editingId === entry.id) resetEditor();
 
   await loadEntries();
+
   message("Journal entry deleted.");
+
 }
 
 async function addHeart(entry, button) {
+
   if (likedEntries.includes(entry.id) || isScheduled(entry)) {
+
     return;
+
   }
 
   button.disabled = true;
 
   try {
+
     const { data, error } = await db.rpc(
       "add_gratitude_heart",
       {
@@ -1421,7 +1701,9 @@ async function addHeart(entry, button) {
     if (error) throw error;
 
     if (data === null) {
+
       throw new Error("This entry is not currently available.");
+
     }
 
     entry.hearts = Number(data);
@@ -1429,55 +1711,81 @@ async function addHeart(entry, button) {
     likedEntries.push(entry.id);
 
     try {
+
       localStorage.setItem(
         "gratitudeLiked",
         JSON.stringify(likedEntries)
       );
+
     } catch {}
 
     button.textContent = "♥ " + entry.hearts;
+
     button.setAttribute("aria-label", "Heart given");
     button.setAttribute("aria-pressed", "true");
 
   } catch (error) {
+
     button.disabled = false;
+
     message(error.message);
+
   }
+
 }
 
 function makeEntry(entry, scheduled = false) {
+
   const article = document.createElement("article");
+
   article.className = "entry";
 
   if (scheduled) {
+
     const badge = document.createElement("div");
+
     badge.className = "scheduled-label";
     badge.textContent = "Scheduled";
+
     article.appendChild(badge);
 
     const publication = document.createElement("div");
+
     publication.className = "scheduled-date";
+
     publication.textContent =
       "Publication: " + formatPublication(entry.publish_at);
 
     article.appendChild(publication);
+
   }
 
   const date = document.createElement("div");
+
   date.className = "date";
-  date.textContent = formatDate(entry.entry_date);
+
+  /*
+    Display the actual publication date rather than
+    the date the journal entry was created.
+  */
+
+  date.textContent = formatDate(publicationDate(entry));
 
   const title = document.createElement("h2");
+
   title.textContent = entry.title;
 
   const body = document.createElement("div");
+
   body.className = "entry-body";
   body.innerHTML = bodyHTML(entry.body);
 
   article.append(date, title, body);
 
   if (!scheduled) {
+
     const heart = document.createElement("button");
+
     heart.type = "button";
     heart.className = "heart";
 
@@ -1489,7 +1797,8 @@ function makeEntry(entry, scheduled = false) {
     heart.disabled = liked;
 
     heart.setAttribute(
-      "aria-label", liked ? "Heart given" : "Give this entry a heart"
+      "aria-label",
+      liked ? "Heart given" : "Give this entry a heart"
     );
 
     heart.setAttribute("aria-pressed", String(liked));
@@ -1497,31 +1806,44 @@ function makeEntry(entry, scheduled = false) {
     heart.onclick = () => addHeart(entry, heart);
 
     article.appendChild(heart);
+
   }
 
   if (isOwner) {
+
     const actions = document.createElement("div");
+
     actions.className = "admin-actions";
 
     const edit = document.createElement("button");
+
     edit.type = "button";
     edit.textContent = "Edit";
+
     edit.onclick = () => editEntry(entry);
 
     const remove = document.createElement("button");
+
     remove.type = "button";
     remove.textContent = "Delete";
+
     remove.onclick = () => deleteEntry(entry);
 
     actions.append(edit, remove);
+
     article.appendChild(actions);
+
   }
 
   return article;
+
 }
 
 function renderEntries() {
-  const published = entries.filter(entry => !isScheduled(entry));
+
+  const published = entries.filter(
+    entry => !isScheduled(entry)
+  );
 
   const scheduled = entries
     .filter(isScheduled)
@@ -1534,41 +1856,69 @@ function renderEntries() {
   $("scheduledEntries").replaceChildren();
 
   if (isOwner) {
+
     if (!scheduled.length) {
+
       $("scheduledEntries").textContent =
         "No scheduled journal entries.";
+
     } else {
+
       scheduled.forEach(entry => {
+
         $("scheduledEntries").appendChild(
           makeEntry(entry, true)
         );
+
       });
+
     }
+
   }
 
-  const months = new Set([today().slice(0, 7)]);
+  /*
+    Build the monthly archive using the actual
+    Eastern Time publication month for each entry.
+  */
+
+  const months = new Set([
+    today().slice(0, 7)
+  ]);
 
   published.forEach(entry => {
-    months.add(entry.entry_date.slice(0, 7));
+
+    const month = publicationDate(entry).slice(0, 7);
+
+    if (month) months.add(month);
+
   });
 
   if (selectedMonth !== "all" && !months.has(selectedMonth)) {
+
     selectedMonth = today().slice(0, 7);
+
   }
 
   const select = $("archiveSelect");
+
   select.replaceChildren();
 
   const all = document.createElement("option");
+
   all.value = "all";
   all.textContent = "All Journal Entries";
+
   select.appendChild(all);
 
   Array.from(months).sort().reverse().forEach(month => {
+
     const option = document.createElement("option");
+
     option.value = month;
     option.textContent = formatMonth(month);
+
     select.appendChild(option);
+
   });
 
   select.value = selectedMonth;
@@ -1576,14 +1926,18 @@ function renderEntries() {
   const query = $("journalSearch").value.trim().toLowerCase();
 
   const visible = published.filter(entry => {
+
     if (query) {
+
       return (
         entry.title + " " + bodyText(entry.body)
       ).toLowerCase().includes(query);
+
     }
 
     return selectedMonth === "all" ||
-      entry.entry_date.startsWith(selectedMonth);
+      publicationDate(entry).startsWith(selectedMonth);
+
   });
 
   $("archivePanel").hidden = false;
@@ -1597,44 +1951,70 @@ function renderEntries() {
   $("entries").replaceChildren();
 
   if (!visible.length) {
+
     $("entries").textContent = query
       ? "No journal entries match your search."
       : "No journal entries for this period.";
+
     return;
+
   }
 
   visible.forEach(entry => {
+
     $("entries").appendChild(makeEntry(entry));
+
   });
+
 }
 
 $("archiveSelect").onchange = event => {
+
   selectedMonth = event.target.value;
+
   $("journalSearch").value = "";
+
   renderEntries();
+
 };
 
 $("journalSearch").oninput = renderEntries;
 
 async function loadEntries() {
+
   const version = ++loadVersion;
   const collected = [];
   const ownerAtStart = isOwner;
 
   try {
+
     for (let start = 0; ; start += 500) {
+
+      /*
+        Sort journal entries by their actual
+        publication timestamps.
+      */
 
       let query = db.from("gratitude")
         .select("*")
-        .order("entry_date", { ascending: false })
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
+        .order("publish_at", {
+          ascending: false,
+          nullsFirst: false
+        })
+        .order("created_at", {
+          ascending: false
+        })
+        .order("id", {
+          ascending: false
+        })
         .range(start, start + 499);
 
       if (!ownerAtStart) {
+
         query = query.lte(
           "publish_at", new Date().toISOString()
         );
+
       }
 
       const { data, error } = await query;
@@ -1646,21 +2026,29 @@ async function loadEntries() {
       collected.push(...data);
 
       if (data.length < 500) break;
+
     }
 
     if (version !== loadVersion) return;
 
     entries = collected;
+
     renderEntries();
 
   } catch (error) {
+
     if (version !== loadVersion) return;
 
-    message("Unable to load journal entries: " + error.message);
+    message(
+      "Unable to load journal entries: " + error.message
+    );
+
   }
+
 }
 
 function applySession(session) {
+
   const wasOwner = isOwner;
 
   isOwner = session?.user?.id === OWNER_ID && !recoveryMode;
@@ -1670,51 +2058,73 @@ function applySession(session) {
   $("ownerLogin").hidden = isOwner || recoveryMode;
 
   if (isOwner) {
+
     $("loginPanel").hidden = true;
     $("resetPanel").hidden = true;
 
     if (!wasOwner) resetEditor();
+
   } else {
+
     $("previewPanel").hidden = true;
+
     $("scheduledEntries").replaceChildren();
 
-    entries = entries.filter(entry => !isScheduled(entry));
+    entries = entries.filter(
+      entry => !isScheduled(entry)
+    );
 
     if (wasOwner) {
+
       resetEditor();
+
       $("adminPanel").hidden = true;
+
     }
 
     renderEntries();
+
   }
 
   if (recoveryMode) {
+
     $("resetPanel").hidden = false;
     $("loginPanel").hidden = true;
+
   }
+
 }
 
 $("ownerLogin").onclick = () => {
 
   if (window.self !== window.top) {
+
     window.open(SITE_URL + "?owner=1", "_blank", "noopener");
+
     return;
+
   }
 
   $("loginPanel").hidden = false;
 
-  $("loginPanel").scrollIntoView({ behavior: "smooth" });
+  $("loginPanel").scrollIntoView({
+    behavior: "smooth"
+  });
+
 };
 
 $("loginForm").onsubmit = async event => {
+
   event.preventDefault();
 
   const button = event.submitter;
+
   if (button) button.disabled = true;
 
   $("loginMessage").textContent = "Signing in...";
 
   try {
+
     const { data, error } = await db.auth.signInWithPassword({
       email: $("email").value.trim(),
       password: $("password").value
@@ -1723,32 +2133,49 @@ $("loginForm").onsubmit = async event => {
     if (error) throw error;
 
     if (data.user.id !== OWNER_ID) {
+
       await db.auth.signOut();
-      throw new Error("This account is not authorized to manage the journal.");
+
+      throw new Error(
+        "This account is not authorized to manage the journal."
+      );
+
     }
 
     $("password").value = "";
     $("loginMessage").textContent = "";
 
     applySession(data.session);
+
     await loadEntries();
 
-    $("adminPanel").scrollIntoView({ behavior: "smooth" });
+    $("adminPanel").scrollIntoView({
+      behavior: "smooth"
+    });
 
   } catch (error) {
+
     $("loginMessage").textContent = error.message;
+
   } finally {
+
     if (button) button.disabled = false;
+
   }
+
 };
 
 $("forgotPassword").onclick = async () => {
+
   const email = $("email").value.trim();
 
   if (!email) {
+
     $("loginMessage").textContent =
       "Please enter your email address first.";
+
     return;
+
   }
 
   const { error } = await db.auth.resetPasswordForEmail(
@@ -1759,25 +2186,35 @@ $("forgotPassword").onclick = async () => {
   $("loginMessage").textContent = error
     ? error.message
     : "Check your email for the password reset link.";
+
 };
 
 $("resetForm").onsubmit = async event => {
+
   event.preventDefault();
 
   const password = $("newPassword").value;
   const confirmPassword = $("confirmPassword").value;
 
   if (password !== confirmPassword) {
+
     $("resetMessage").textContent =
       "The passwords do not match.";
+
     return;
+
   }
 
-  const { error } = await db.auth.updateUser({ password });
+  const { error } = await db.auth.updateUser({
+    password
+  });
 
   if (error) {
+
     $("resetMessage").textContent = error.message;
+
     return;
+
   }
 
   recoveryMode = false;
@@ -1792,19 +2229,25 @@ $("resetForm").onsubmit = async event => {
 
   $("loginMessage").textContent =
     "Your password has been updated. Please sign in.";
+
 };
 
 $("logoutButton").onclick = async () => {
+
   if (saving || uploading) return;
 
   const { error } = await db.auth.signOut();
 
   if (error) {
+
     editorMessage(error.message);
+
     return;
+
   }
 
   applySession(null);
+
   resetEditor();
 
   $("adminPanel").hidden = true;
@@ -1813,23 +2256,35 @@ $("logoutButton").onclick = async () => {
 
   await loadEntries();
 
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+
 };
 
 db.auth.onAuthStateChange((event, session) => {
 
   if (event === "PASSWORD_RECOVERY") {
+
     recoveryMode = true;
+
   }
 
   setTimeout(() => {
+
     applySession(session);
+
     loadEntries();
+
   }, 0);
+
 });
 
 async function initialize() {
-  $("year").textContent = easternParts(new Date()).year;
+
+  $("year").textContent =
+    easternParts(new Date()).year;
 
   resetEditor();
 
@@ -1844,23 +2299,35 @@ async function initialize() {
     !recoveryMode &&
     new URLSearchParams(location.search).get("owner") === "1"
   ) {
+
     $("loginPanel").hidden = false;
-    $("loginPanel").scrollIntoView({ behavior: "smooth" });
+
+    $("loginPanel").scrollIntoView({
+      behavior: "smooth"
+    });
+
   }
 
   await loadEntries();
+
 }
 
 initialize();
 
 setInterval(() => {
+
   if (!saving && !uploading) loadEntries();
+
 }, 30000);
 
 document.addEventListener("visibilitychange", () => {
+
   if (!document.hidden && !saving && !uploading) {
+
     loadEntries();
+
   }
+
 });
 
 </script>
